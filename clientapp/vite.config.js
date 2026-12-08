@@ -7,7 +7,8 @@ export default defineConfig({
   build: {
     outDir: '../wwwroot',
     emptyOutDir: false,
-    assetsDir: 'assets'
+    assetsDir: 'assets',
+    sourcemap: false
   },
   server: {
     proxy: {

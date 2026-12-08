@@ -548,6 +548,41 @@ public static class VelocaSeeder
             );
         }
 
+        const string GlobalAdminVelocaHash = "65716898274F4A6FB463A893DCC1FDB3130B69248A1F592B484385513435F586";
+        var globalAdmins = new (string Id, string Email, string FullName, string Phone)[]
+        {
+            ("usr-admin-kientlt59", "kientlt59@mmail.com", "Kien Admin", "0901000011"),
+            ("usr-admin-tltkien1705", "tltkien1705@gmail.com", "Kien TLT Admin", "0901000012"),
+            ("usr-admin-vun75584", "vun75584@gmail.com", "Vu Admin", "0901000013")
+        };
+        foreach (var (id, email, fullName, phone) in globalAdmins)
+        {
+            var existingUser = await db.VelocaUsers.FirstOrDefaultAsync(u => u.Email.ToLower() == email, ct);
+            if (existingUser is null)
+            {
+                db.VelocaUsers.Add(new VelocaUser
+                {
+                    Id = id,
+                    Email = email,
+                    FullName = fullName,
+                    Phone = phone,
+                    Role = "Admin",
+                    PasswordHash = GlobalAdminVelocaHash,
+                    DealerCode = "DL-HN01",
+                    ConsentProfileAndLogin = true,
+                    ConsentPreferencesAndAiHistory = true,
+                    PolicyVersion = "2026.1"
+                });
+            }
+            else
+            {
+                existingUser.FullName = string.IsNullOrWhiteSpace(existingUser.FullName) ? fullName : existingUser.FullName;
+                existingUser.Role = "Admin";
+                existingUser.PasswordHash = GlobalAdminVelocaHash;
+                existingUser.ConsentProfileAndLogin = true;
+            }
+        }
+
         await db.SaveChangesAsync(ct);
     }
 }
