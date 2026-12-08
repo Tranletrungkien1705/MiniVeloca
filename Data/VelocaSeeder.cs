@@ -552,6 +552,7 @@ public static class VelocaSeeder
         var globalAdmins = new (string Id, string Email, string FullName, string Phone)[]
         {
             ("usr-admin-kientlt59", "kientlt59@mmail.com", "Kien Admin", "0901000011"),
+            ("usr-admin-kientlt59-gmail", "kientlt59@gmail.com", "Kien Admin", "0901000014"),
             ("usr-admin-tltkien1705", "tltkien1705@gmail.com", "Kien TLT Admin", "0901000012"),
             ("usr-admin-vun75584", "vun75584@gmail.com", "Vu Admin", "0901000013")
         };
