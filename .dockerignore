@@ -1,0 +1,10 @@
+.git/
+bin/
+obj/
+clientapp/
+node_modules/
+MiniVeloca.Tests/
+*.db
+*.db-shm
+*.db-wal
+*.log
