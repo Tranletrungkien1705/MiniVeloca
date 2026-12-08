@@ -1,6 +1,8 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { fmtNum, fmtVnd } from '../api.js';
-import { VinaExportBar } from '../vinacore-ui/index.js';
+import { VELOCA_STAGES } from '../config/moduleSchemas.js';
+import { VinaExportBar, VinaWorkflowMap } from '../vinacore-ui/index.js';
+import { OperationalSnapshotPanel } from './OperationalSnapshotPanel.jsx';
 
 export function DashboardView({ data, loading, onNavigate, onRunPriceSync, runningSync }) {
   if (loading && !data) {
@@ -19,8 +21,33 @@ export function DashboardView({ data, loading, onNavigate, onRunPriceSync, runni
   const maxRev = Math.max(1, ...trend.map((t) => Number(t.revenueTy || 0)));
   const maxDlrRev = Math.max(1, ...dealers.map((d) => Number(d.revenue || 0)));
 
+  const workflowSteps = useMemo(() => {
+    const metaById = {
+      b1: { count: fmtNum(k.activeBulletins || 0), countLabel: 'bản tin', status: 'ok' },
+      b2: { count: fmtNum(k.customerCount || 0), countLabel: 'khách hàng', status: 'ok' },
+      b3: { count: fmtNum(k.totalContracts || 0), countLabel: 'HĐMB', status: 'ok' },
+      b4: { count: fmtNum(k.borrowCount || 0), countLabel: 'mượn xe', status: (k.borrowCount || 0) > 0 ? 'warn' : 'ok' },
+      b5: { count: fmtNum(k.inventoryQty || 0), countLabel: 'QR/Serial', status: 'ok' },
+      b6: { count: fmtNum((k.handoverCount || 0) + (k.guaranteeClaims || 0)), countLabel: 'BBBG & BH', status: 'ok' },
+      b7: { count: fmtNum((k.renewalPending || 0) + (k.activeSubs || 0)), countLabel: 'tái tục & gói', status: (k.renewalPending || 0) > 0 ? 'warn' : 'ok' },
+      b8: { count: lastSync ? `${lastSync.skusProcessed}` : fmtNum(k.dealerCount || 0), countLabel: lastSync ? 'SKU sync' : 'đại lý', status: 'ok' }
+    };
+    return VELOCA_STAGES.map((st) => ({
+      ...st,
+      ...(metaById[st.id] || {})
+    }));
+  }, [k, lastSync]);
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      <VinaWorkflowMap
+        title="Bản đồ Luồng Nghiệp vụ Hợp nhất Veloca (8 Bước Đầu – Cuối)"
+        subtitle="Skycic.Veloca Core • Veloca.iDealer • VelocaPortal CRM — Bấm trực tiếp vào bất kỳ bước nào hoặc lọc theo vai trò để mở màn hình thao tác."
+        steps={workflowSteps}
+        activeStepId="b8"
+        onSelectStep={(step) => step?.defaultKey && onNavigate?.(step.defaultKey)}
+      />
+
       <div className="mv-section-header">
         <div>
           <h1 className="mv-section-title">Trung tâm Điều hành 360° — MiniVeloca Enterprise</h1>
@@ -197,6 +224,8 @@ export function DashboardView({ data, loading, onNavigate, onRunPriceSync, runni
           </div>
         </div>
       </div>
+
+      <OperationalSnapshotPanel onNavigate={onNavigate} />
     </div>
   );
 }

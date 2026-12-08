@@ -2,72 +2,182 @@ import { fmtNum, fmtPercent, fmtVnd } from '../api.js';
 
 export const SIDEBAR_GROUPS = [
   {
-    group: 'Điều hành & BI',
+    group: '1. Skycic & Khách hàng Portal (B1–B2)',
     items: [
-      { key: 'dashboard', label: 'Tổng quan BI 360°', icon: '📊', badge: 'LIVE' }
-    ]
-  },
-  {
-    group: 'Skycic.Veloca Core',
-    items: [
+      { key: 'dashboard', label: 'Tổng quan BI 360°', icon: '📊', badge: 'LIVE' },
       { key: 'bulletins', label: 'Bản tin Kỹ thuật (VIN)', icon: '🛠️' },
-      { key: 'insurances', label: 'Bảo hiểm & Tái tục', icon: '🛡️' },
-      { key: 'guarantees', label: 'Bảo hành Xe', icon: '🔧' },
-      { key: 'discounts', label: 'Chiết khấu Đại lý', icon: '🏷️' },
-      { key: 'price-sync', label: 'Job Cập nhật Giá', icon: '⚡' },
-      { key: 'networks', label: 'Cấp Tenant (ToolGen)', icon: '🌐' }
+      { key: 'customers', label: 'Khách hàng Portal', icon: '👥' },
+      { key: 'campaigns', label: 'Chiến dịch Đa kênh', icon: '📣' },
+      { key: 'calls', label: 'Nhật ký Tổng đài', icon: '📞' },
+      { key: 'emails', label: 'Email Batch', icon: '✉️' }
     ]
   },
   {
-    group: 'Veloca.iDealer',
+    group: '2. Hợp đồng iDealer, Cọc & Kho QR (B3–B5)',
     items: [
       { key: 'contracts', label: 'Hợp đồng Mua bán', icon: '📑' },
-      { key: 'invoices', label: 'Hóa đơn Bán xe', icon: '🧾' },
-      { key: 'handovers', label: 'Biên bản Bàn giao Xe', icon: '🚗' },
+      { key: 'prices', label: 'Bảng giá (PrdPrice)', icon: '💰' },
+      { key: 'discounts', label: 'Chiết khấu Đại lý', icon: '🏷️' },
       { key: 'borrows', label: 'Cam kết Mượn Xe', icon: '🔑' },
       { key: 'cancellations', label: 'Biên bản Hủy HĐ', icon: '↩️' },
       { key: 'inventory', label: 'Kho QR / Lot / Serial', icon: '📦' }
     ]
   },
   {
-    group: 'VelocaPortal CRM',
+    group: '3. Bàn giao, Bảo hiểm & License (B6–B8)',
     items: [
-      { key: 'packages', label: 'Gói License Inos', icon: '💎' },
-      { key: 'subscriptions', label: 'Thuê bao & Quota', icon: '📜' },
-      { key: 'campaigns', label: 'Chiến dịch Đa kênh', icon: '📣' },
-      { key: 'calls', label: 'Nhật ký Tổng đài', icon: '📞' },
+      { key: 'handovers', label: 'Biên bản Bàn giao Xe', icon: '🚗' },
+      { key: 'guarantees', label: 'Bảo hành Xe', icon: '🔧' },
       { key: 'tickets', label: 'eTicket & SLA', icon: '🎫' },
-      { key: 'emails', label: 'Email Batch', icon: '✉️' }
+      { key: 'invoices', label: 'Hóa đơn Bán xe', icon: '🧾' },
+      { key: 'insurances', label: 'Bảo hiểm & Tái tục', icon: '🛡️' },
+      { key: 'subscriptions', label: 'Thuê bao & Quota', icon: '📜' },
+      { key: 'packages', label: 'Gói License Inos', icon: '💎' },
+      { key: 'price-sync', label: 'Job Cập nhật Giá', icon: '⚡' }
     ]
   },
   {
-    group: 'Master Data Hub',
+    group: '4. Danh mục Master & Tuân thủ NĐ 13',
     items: [
       { key: 'dealers', label: 'Đại lý (Mst_Dealer)', icon: '🏢' },
-      { key: 'customers', label: 'Khách hàng (Customer)', icon: '👥' },
       { key: 'models', label: 'Dòng xe & Thông số', icon: '🚙' },
-      { key: 'prices', label: 'Bảng giá (PrdPrice)', icon: '💰' },
       { key: 'catalogs', label: 'Ngân hàng / Vùng / KTV', icon: '🗂️' },
-      { key: 'columns', label: 'Cấu hình Cột động', icon: '⚙️' }
-    ]
-  },
-  {
-    group: 'Bảo mật & NĐ 13/2023',
-    items: [
+      { key: 'columns', label: 'Cấu hình Cột động', icon: '⚙️' },
+      { key: 'networks', label: 'Cấp Tenant (ToolGen)', icon: '🌐' },
       { key: 'auth-consent', label: 'Tài khoản & Đồng thuận', icon: '🔐' }
     ]
   }
 ];
 
+export const VELOCA_STAGES = [
+  {
+    id: 'b1',
+    stepNo: 1,
+    phase: 'input',
+    title: 'Cấu hình Bản tin & Danh mục Skycic',
+    subtitle: 'Bản tin kỹ thuật VIN, chiết khấu đại lý, model xe & cấp tenant ToolGen',
+    role: 'Vận hành',
+    defaultKey: 'bulletins',
+    subTabs: [
+      { key: 'bulletins', label: 'Bản tin VIN' },
+      { key: 'discounts', label: 'Chiết khấu Đại lý' },
+      { key: 'dealers', label: 'Đại lý 3S' },
+      { key: 'models', label: 'Dòng xe' },
+      { key: 'catalogs', label: 'Ngân hàng / KTV' },
+      { key: 'networks', label: 'Tenant ToolGen' }
+    ]
+  },
+  {
+    id: 'b2',
+    stepNo: 2,
+    phase: 'input',
+    title: 'CRM Lead & Khách hàng Portal',
+    subtitle: 'Quản trị khách hàng Mst_Customer, chiến dịch call, tổng đài & email batch',
+    role: 'Sales',
+    defaultKey: 'customers',
+    subTabs: [
+      { key: 'customers', label: 'Khách hàng Portal' },
+      { key: 'campaigns', label: 'Chiến dịch Đa kênh' },
+      { key: 'calls', label: 'Nhật ký Tổng đài' },
+      { key: 'emails', label: 'Email Batch' }
+    ]
+  },
+  {
+    id: 'b3',
+    stepNo: 3,
+    phase: 'process',
+    title: 'Lập Hợp đồng iDealer & Tính Giá',
+    subtitle: 'Khởi tạo HĐMB SSE_Contract, áp bảng giá đại lý & xuất hóa đơn bán xe',
+    role: 'Sales',
+    defaultKey: 'contracts',
+    subTabs: [
+      { key: 'contracts', label: 'Hợp đồng Mua bán' },
+      { key: 'prices', label: 'Bảng giá PrdPrice' },
+      { key: 'invoices', label: 'Hóa đơn Bán xe' }
+    ]
+  },
+  {
+    id: 'b4',
+    stepNo: 4,
+    phase: 'approve',
+    title: 'Thu Cọc & Duyệt Mượn xe',
+    subtitle: 'Quản lý cam kết mượn xe chờ giải ngân ngân hàng, cọc & biên bản hủy HĐ',
+    role: 'Kế toán',
+    defaultKey: 'borrows',
+    subTabs: [
+      { key: 'borrows', label: 'Cam kết Mượn Xe' },
+      { key: 'cancellations', label: 'Biên bản Hủy HĐ' },
+      { key: 'contracts', label: 'Đối soát Cọc HĐMB' }
+    ]
+  },
+  {
+    id: 'b5',
+    stepNo: 5,
+    phase: 'process',
+    title: 'Điều phối Kho QR/Lot/Serial',
+    subtitle: 'Nhập kho QR xác thực, số Lô, số Serial/VIN, KCS & cấu hình cột động',
+    role: 'Kho vận',
+    defaultKey: 'inventory',
+    subTabs: [
+      { key: 'inventory', label: 'Kho QR / Lot / Serial' },
+      { key: 'columns', label: 'Cấu hình Cột động' },
+      { key: 'models', label: 'Thông số Dòng xe' }
+    ]
+  },
+  {
+    id: 'b6',
+    stepNo: 6,
+    phase: 'process',
+    title: 'Bàn giao xe (BBBG) & Bảo hành',
+    subtitle: 'Kiểm tra PDI, in PDF Biên bản Bàn giao, tiếp nhận Bảo hành & eTicket SLA',
+    role: 'Dịch vụ',
+    defaultKey: 'handovers',
+    subTabs: [
+      { key: 'handovers', label: 'Biên bản Bàn giao (PDF)' },
+      { key: 'guarantees', label: 'Bảo hành Xe' },
+      { key: 'tickets', label: 'eTicket & SLA' }
+    ]
+  },
+  {
+    id: 'b7',
+    stepNo: 7,
+    phase: 'finance',
+    title: 'Tái tục Bảo hiểm & Cấp phép License',
+    subtitle: 'Gia hạn bảo hiểm +1 năm, duyệt kích hoạt thuê bao đại lý & gói Inos',
+    role: 'Tài chính',
+    defaultKey: 'insurances',
+    subTabs: [
+      { key: 'insurances', label: 'Bảo hiểm & Tái tục' },
+      { key: 'subscriptions', label: 'Thuê bao & Quota' },
+      { key: 'packages', label: 'Gói License Inos' }
+    ]
+  },
+  {
+    id: 'b8',
+    stepNo: 8,
+    phase: 'done',
+    title: 'Điều hành BI 360° & Job Giá',
+    subtitle: 'Chạy JobCapNhatGiaHangHoa đồng bộ toàn hệ thống & điều hành BI 360°',
+    role: 'Quản lý',
+    defaultKey: 'price-sync',
+    subTabs: [
+      { key: 'price-sync', label: 'Job Cập nhật Giá' },
+      { key: 'prices', label: 'Bảng giá sau Sync' },
+      { key: 'discounts', label: 'Chiết khấu áp dụng' }
+    ]
+  }
+];
+
 export const PILLAR_SHORTCUTS = [
-  { key: 'dashboard', label: 'BI Tổng quan' },
-  { key: 'bulletins', label: 'Skycic · Bản tin' },
-  { key: 'contracts', label: 'iDealer · Hợp đồng' },
-  { key: 'handovers', label: 'iDealer · Bàn giao PDF' },
-  { key: 'inventory', label: 'Kho QR/Serial' },
-  { key: 'subscriptions', label: 'Portal · Thuê bao' },
-  { key: 'tickets', label: 'Portal · eTicket' },
-  { key: 'dealers', label: 'Master · Đại lý' }
+  { key: 'dashboard', label: 'BI 360° (8 Bước)' },
+  { key: 'bulletins', label: 'B1 · Bản tin Skycic' },
+  { key: 'customers', label: 'B2 · CRM Portal' },
+  { key: 'contracts', label: 'B3 · Hợp đồng iDealer' },
+  { key: 'borrows', label: 'B4 · Cọc & Mượn xe' },
+  { key: 'inventory', label: 'B5 · Kho QR/Serial' },
+  { key: 'handovers', label: 'B6 · BBBG PDF & BH' },
+  { key: 'insurances', label: 'B7 · Bảo hiểm & License' },
+  { key: 'price-sync', label: 'B8 · Job Giá & BI' }
 ];
 
 const statusColor = (val) => {
@@ -88,10 +198,18 @@ export const STATUS_BADGE = (val, label) => ({ className: statusColor(val), text
 
 export const MODULE_SCHEMAS = {
   bulletins: {
+    stageId: 'b1',
     title: 'Quản lý Bản tin Kỹ thuật & Chiến dịch VIN (Btl_Bulletin)',
     subtitle: 'Skycic.Veloca Core • Btl_Bulletin, Btl_Bulletin_VIN, Btl_BulletinPart',
     endpoint: '/api/skycic/bulletins',
     exportModule: 'bulletins',
+    filterField: 'status',
+    filterLabel: 'Trạng thái',
+    filterOptions: [
+      { value: 'Published', label: 'Published (Đang phát hành)' },
+      { value: 'Draft', label: 'Draft (Nháp)' },
+      { value: 'Closed', label: 'Closed (Đã đóng)' }
+    ],
     canCreate: true,
     canEdit: true,
     canDelete: true,
@@ -118,10 +236,19 @@ export const MODULE_SCHEMAS = {
   },
 
   insurances: {
+    stageId: 'b7',
     title: 'Theo dõi Bảo hiểm Xe & Tái tục (Car_CarInsurance)',
     subtitle: 'Skycic.Veloca Core • Đồng bộ hợp đồng PVI, Bảo Việt, PTI, BIC, MIC',
     endpoint: '/api/skycic/insurances',
     exportModule: 'insurances',
+    filterField: 'renewalStatus',
+    filterLabel: 'Tình trạng tái tục',
+    filterOptions: [
+      { value: '0', label: 'Chờ tái tục' },
+      { value: '1', label: 'Đã tái tục' }
+    ],
+    amountField: 'premiumAmount',
+    amountLabel: 'Tổng phí bảo hiểm',
     canCreate: true,
     canEdit: true,
     canDelete: true,
@@ -156,10 +283,20 @@ export const MODULE_SCHEMAS = {
   },
 
   guarantees: {
+    stageId: 'b6',
     title: 'Hồ sơ Bảo hành Xe (Car_GuaranteeDtl)',
     subtitle: 'Skycic.Veloca Core • Tiếp nhận, thẩm định và quyết toán bảo hành đại lý',
     endpoint: '/api/skycic/guarantees',
     exportModule: 'guarantees',
+    filterField: 'claimStatus',
+    filterLabel: 'Trạng thái duyệt',
+    filterOptions: [
+      { value: 'Pending', label: 'Pending (Chờ duyệt)' },
+      { value: 'Approved', label: 'Approved (Đã duyệt)' },
+      { value: 'Completed', label: 'Completed (Hoàn tất)' }
+    ],
+    amountField: 'claimAmount',
+    amountLabel: 'Tổng chi phí bảo hành',
     canCreate: true,
     canEdit: true,
     canDelete: true,
@@ -185,10 +322,17 @@ export const MODULE_SCHEMAS = {
   },
 
   discounts: {
+    stageId: 'b1',
     title: 'Chính sách Chiết khấu Đại lý (MapDealerDiscount)',
     subtitle: 'Skycic.Veloca Core • Cấu hình tỷ lệ & mức thưởng theo đại lý và model xe',
     endpoint: '/api/skycic/discounts',
     exportModule: 'discounts',
+    filterField: 'discountType',
+    filterLabel: 'Kiểu chiết khấu',
+    filterOptions: [
+      { value: 'Percent', label: 'Theo tỷ lệ (%)' },
+      { value: 'Fixed', label: 'Cố định (VNĐ)' }
+    ],
     canCreate: true,
     canEdit: true,
     canDelete: true,
@@ -218,10 +362,17 @@ export const MODULE_SCHEMAS = {
   },
 
   'price-sync': {
+    stageId: 'b8',
     title: 'Job Cập nhật Giá Hàng hóa (JobCapNhatGiaHangHoa)',
     subtitle: 'Skycic.Veloca Core • Tính toán lại giá giao đại lý từ Mst_PrdPrice & MapDealerDiscount',
     endpoint: '/api/skycic/price-sync/logs',
     exportModule: 'prices',
+    filterField: 'status',
+    filterLabel: 'Trạng thái Job',
+    filterOptions: [
+      { value: 'Completed', label: 'Completed' },
+      { value: 'Failed', label: 'Failed' }
+    ],
     canCreate: false,
     canEdit: false,
     canDelete: false,
@@ -241,10 +392,18 @@ export const MODULE_SCHEMAS = {
   },
 
   networks: {
+    stageId: 'b1',
     title: 'Khởi tạo Mạng lưới Tenant (ToolGenNetWork)',
     subtitle: 'Skycic.Veloca Core • Provisioning OrgID, DbShard và thuê bao mặc định cho đại lý mới',
     endpoint: '/api/skycic/networks',
     exportModule: 'dealers',
+    filterField: 'status',
+    filterLabel: 'Trạng thái Tenant',
+    filterOptions: [
+      { value: 'Active', label: 'Active' },
+      { value: 'Provisioned', label: 'Provisioned' },
+      { value: 'Suspended', label: 'Suspended' }
+    ],
     canCreate: true,
     canEdit: true,
     canDelete: true,
@@ -271,10 +430,21 @@ export const MODULE_SCHEMAS = {
   },
 
   contracts: {
+    stageId: 'b3',
     title: 'Hợp đồng Mua bán Xe Đại lý (SSE_Contract)',
     subtitle: 'Veloca.iDealer • Theo dõi cọc, giá trị sau VAT, khuyến mại và trạng thái giao xe',
     endpoint: '/api/idealer/contracts',
     exportModule: 'contracts',
+    filterField: 'status',
+    filterLabel: 'Trạng thái HĐ',
+    filterOptions: [
+      { value: 'Draft', label: 'Draft (Nháp)' },
+      { value: 'Signed', label: 'Signed (Đã ký)' },
+      { value: 'Delivered', label: 'Delivered (Đã giao xe)' },
+      { value: 'Cancelled', label: 'Cancelled (Đã hủy)' }
+    ],
+    amountField: 'totalAfterVat',
+    amountLabel: 'Tổng giá trị HĐ',
     canCreate: true,
     canEdit: true,
     canDelete: true,
@@ -307,10 +477,20 @@ export const MODULE_SCHEMAS = {
   },
 
   invoices: {
+    stageId: 'b3',
     title: 'Hóa đơn Bán hàng iDealer (SSE_Invoice)',
     subtitle: 'Veloca.iDealer • Đối soát tiền hàng, thuế GTGT và trạng thái thanh toán hóa đơn',
     endpoint: '/api/idealer/invoices',
     exportModule: 'invoices',
+    filterField: 'status',
+    filterLabel: 'Trạng thái HĐ',
+    filterOptions: [
+      { value: 'Issued', label: 'Issued (Đã xuất)' },
+      { value: 'Paid', label: 'Paid (Đã thu tiền)' },
+      { value: 'Cancelled', label: 'Cancelled (Hủy)' }
+    ],
+    amountField: 'totalAmount',
+    amountLabel: 'Tổng doanh thu HĐ',
     canCreate: true,
     canEdit: true,
     canDelete: true,
@@ -338,10 +518,17 @@ export const MODULE_SCHEMAS = {
   },
 
   handovers: {
+    stageId: 'b6',
     title: 'Biên bản Bàn giao Xe (Frm_MinutesHandoverCar)',
     subtitle: 'Veloca.iDealer • Kiểm tra PDI 11 hạng mục & In PDF Biên bản bàn giao xe Unicode',
     endpoint: '/api/idealer/handovers',
     exportModule: 'handovers',
+    filterField: 'status',
+    filterLabel: 'Trạng thái BBBG',
+    filterOptions: [
+      { value: 'Signed', label: 'Signed (Đã bàn giao)' },
+      { value: 'Draft', label: 'Draft (Chờ ký)' }
+    ],
     canCreate: true,
     canEdit: true,
     canDelete: true,
@@ -376,10 +563,20 @@ export const MODULE_SCHEMAS = {
   },
 
   borrows: {
+    stageId: 'b4',
     title: 'Cam kết Mượn Xe (Frm_CommitmentBorrowCar)',
     subtitle: 'Veloca.iDealer • Quản lý xe mượn đi đăng ký / chờ giải ngân ngân hàng & In PDF',
     endpoint: '/api/idealer/borrows',
     exportModule: 'borrows',
+    filterField: 'status',
+    filterLabel: 'Trạng thái Mượn xe',
+    filterOptions: [
+      { value: 'Active', label: 'Active (Đang mượn)' },
+      { value: 'Returned', label: 'Returned (Đã trả)' },
+      { value: 'Overdue', label: 'Overdue (Quá hạn)' }
+    ],
+    amountField: 'totalPmtVal',
+    amountLabel: 'Tổng đã thanh toán',
     canCreate: true,
     canEdit: true,
     canDelete: true,
@@ -414,10 +611,19 @@ export const MODULE_SCHEMAS = {
   },
 
   cancellations: {
+    stageId: 'b4',
     title: 'Biên bản Hủy Hợp đồng (Frm_CancellationContract)',
     subtitle: 'Veloca.iDealer • Thanh lý hợp đồng, đối soát hoàn tiền cọc ngân hàng & In PDF',
     endpoint: '/api/idealer/cancellations',
     exportModule: 'cancellations',
+    filterField: 'status',
+    filterLabel: 'Trạng thái BB Hủy',
+    filterOptions: [
+      { value: 'Approved', label: 'Approved (Đã duyệt)' },
+      { value: 'Pending', label: 'Pending (Chờ duyệt)' }
+    ],
+    amountField: 'depositRefundVal',
+    amountLabel: 'Tổng hoàn trả cọc',
     canCreate: true,
     canEdit: true,
     canDelete: true,
@@ -451,10 +657,20 @@ export const MODULE_SCHEMAS = {
   },
 
   inventory: {
+    stageId: 'b5',
     title: 'Nhập kho QR / Lot / Serial (InvF_InventoryIn)',
     subtitle: 'Veloca.iDealer • Truy xuất mã QR xác thực, Box/Thùng, Lô & Serial/VIN nhập kho',
     endpoint: '/api/idealer/inventory',
     exportModule: 'inventory',
+    filterField: 'invCodeInActual',
+    filterLabel: 'Kho nhập',
+    filterOptions: [
+      { value: 'KHO-HN01', label: 'KHO-HN01 (Thăng Long)' },
+      { value: 'KHO-HCM01', label: 'KHO-HCM01 (Sài Gòn)' },
+      { value: 'KHO-DN01', label: 'KHO-DN01 (Đà Nẵng)' }
+    ],
+    amountField: 'valInAfterDesc',
+    amountLabel: 'Tổng giá trị nhập kho',
     canCreate: true,
     canEdit: true,
     canDelete: true,
@@ -485,10 +701,18 @@ export const MODULE_SCHEMAS = {
   },
 
   packages: {
+    stageId: 'b7',
     title: 'Danh mục Gói License Portal (Inos_Package)',
     subtitle: 'VelocaPortal • Cấu hình gói bản quyền Dealer / CRM / Enterprise Suite',
     endpoint: '/api/portal/packages',
     exportModule: 'subscriptions',
+    filterField: 'licenseType',
+    filterLabel: 'Loại License',
+    filterOptions: [
+      { value: 'Dealer', label: 'Dealer' },
+      { value: 'CRM', label: 'CRM' },
+      { value: 'Enterprise', label: 'Enterprise' }
+    ],
     canCreate: true,
     canEdit: false,
     canDelete: false,
@@ -514,10 +738,20 @@ export const MODULE_SCHEMAS = {
   },
 
   subscriptions: {
+    stageId: 'b7',
     title: 'Đơn hàng & Thuê bao License (Inos_LicOrder / Subscriptions)',
     subtitle: 'VelocaPortal • Theo dõi kích hoạt bản quyền, công nợ và mức tiêu thụ ghế đại lý',
     endpoint: '/api/portal/subscriptions',
     exportModule: 'subscriptions',
+    filterField: 'orderStatus',
+    filterLabel: 'Trạng thái Thuê bao',
+    filterOptions: [
+      { value: 'Active', label: 'Active (Đang chạy)' },
+      { value: 'Pending', label: 'Pending (Chờ duyệt)' },
+      { value: 'Expired', label: 'Expired (Hết hạn)' }
+    ],
+    amountField: 'totalCost',
+    amountLabel: 'Tổng doanh thu License',
     canCreate: true,
     canEdit: true,
     canDelete: true,
@@ -546,10 +780,19 @@ export const MODULE_SCHEMAS = {
   },
 
   campaigns: {
+    stageId: 'b2',
     title: 'Chiến dịch Chăm sóc Đa kênh (Cpn_Campaign)',
     subtitle: 'VelocaPortal CRM • Điều phối Agent gọi nhắc bảo dưỡng, tái tục bảo hiểm & triệu hồi',
     endpoint: '/api/portal/campaigns',
     exportModule: 'campaigns',
+    filterField: 'campaignStatus',
+    filterLabel: 'Trạng thái CD',
+    filterOptions: [
+      { value: 'Running', label: 'Running (Đang chạy)' },
+      { value: 'Draft', label: 'Draft (Nháp)' },
+      { value: 'Paused', label: 'Paused (Tạm dừng)' },
+      { value: 'Finished', label: 'Finished (Hoàn tất)' }
+    ],
     canCreate: true,
     canEdit: true,
     canDelete: true,
@@ -576,10 +819,18 @@ export const MODULE_SCHEMAS = {
   },
 
   calls: {
+    stageId: 'b2',
     title: 'Nhật ký Tổng đài Omnichannel (Call_Call)',
     subtitle: 'VelocaPortal CRM • Ghi nhận cuộc gọi Inbound/Outbound theo chiến dịch',
     endpoint: '/api/portal/calls',
     exportModule: 'campaigns',
+    filterField: 'state',
+    filterLabel: 'Kết quả cuộc gọi',
+    filterOptions: [
+      { value: 'Answered', label: 'Answered (Nghe máy)' },
+      { value: 'Missed', label: 'Missed (Nhỡ)' },
+      { value: 'Busy', label: 'Busy (Máy bận)' }
+    ],
     canCreate: true,
     canEdit: false,
     canDelete: false,
@@ -606,10 +857,19 @@ export const MODULE_SCHEMAS = {
   },
 
   tickets: {
+    stageId: 'b6',
     title: 'Trung tâm Hỗ trợ eTicket & SLA (ET_Ticket)',
     subtitle: 'VelocaPortal CRM • Tiếp nhận yêu cầu đa kênh, theo dõi SLA và cảnh báo quá hạn',
     endpoint: '/api/portal/tickets',
     exportModule: 'tickets',
+    filterField: 'ticketStatus',
+    filterLabel: 'Trạng thái Ticket',
+    filterOptions: [
+      { value: 'New', label: 'New (Mới)' },
+      { value: 'Processing', label: 'Processing (Đang xử lý)' },
+      { value: 'Overdue', label: 'Overdue (Quá hạn SLA)' },
+      { value: 'Closed', label: 'Closed (Đã đóng)' }
+    ],
     canCreate: true,
     canEdit: true,
     canDelete: true,
@@ -639,10 +899,17 @@ export const MODULE_SCHEMAS = {
   },
 
   emails: {
+    stageId: 'b2',
     title: 'Chiến dịch Email Hàng loạt (Email_BatchSendEmail)',
     subtitle: 'VelocaPortal CRM • Gửi thông báo bảo dưỡng, tái tục và bảng giá đại lý',
     endpoint: '/api/portal/emails',
     exportModule: 'campaigns',
+    filterField: 'status',
+    filterLabel: 'Trạng thái Gửi',
+    filterOptions: [
+      { value: 'Sent', label: 'Sent (Đã gửi)' },
+      { value: 'Pending', label: 'Pending (Chờ gửi)' }
+    ],
     canCreate: true,
     canEdit: false,
     canDelete: true,
@@ -665,10 +932,18 @@ export const MODULE_SCHEMAS = {
   },
 
   dealers: {
+    stageId: 'b1',
     title: 'Danh mục Đại lý Toàn quốc (Mst_Dealer)',
     subtitle: 'Master Data Hub • Quản lý đại lý 3S/2S/1S, mã số thuế và đại diện pháp luật',
     endpoint: '/api/master/dealers',
     exportModule: 'dealers',
+    filterField: 'dlType',
+    filterLabel: 'Mô hình ĐL',
+    filterOptions: [
+      { value: 'Đại lý 3S', label: 'Đại lý 3S' },
+      { value: 'Đại lý 2S', label: 'Đại lý 2S' },
+      { value: 'Showroom 1S', label: 'Showroom 1S' }
+    ],
     canCreate: true,
     canEdit: true,
     canDelete: true,
@@ -699,10 +974,18 @@ export const MODULE_SCHEMAS = {
   },
 
   customers: {
+    stageId: 'b2',
     title: 'Danh mục Khách hàng (Mst_Customer)',
     subtitle: 'Master Data Hub • Cá nhân, Doanh nghiệp vận tải và Đối tác Bảo hiểm',
     endpoint: '/api/master/customers',
     exportModule: 'customers',
+    filterField: 'customerType',
+    filterLabel: 'Nhóm KH',
+    filterOptions: [
+      { value: 'Cá nhân', label: 'Cá nhân' },
+      { value: 'Doanh nghiệp', label: 'Doanh nghiệp' },
+      { value: 'Bảo hiểm', label: 'Bảo hiểm' }
+    ],
     canCreate: true,
     canEdit: true,
     canDelete: true,
@@ -730,10 +1013,19 @@ export const MODULE_SCHEMAS = {
   },
 
   models: {
+    stageId: 'b1',
     title: 'Danh mục Dòng xe & Thông số Kỹ thuật',
     subtitle: 'Master Data Hub • Thông số động cơ, thời hạn bảo hành và giá bán lẻ khuyến nghị',
     endpoint: '/api/master/models',
     exportModule: 'models',
+    filterField: 'segment',
+    filterLabel: 'Phân khúc',
+    filterOptions: [
+      { value: 'SUV C', label: 'SUV C' },
+      { value: 'SUV D', label: 'SUV D' },
+      { value: 'EV', label: 'EV' },
+      { value: 'Sedan B', label: 'Sedan B' }
+    ],
     canCreate: true,
     canEdit: true,
     canDelete: true,
@@ -759,10 +1051,17 @@ export const MODULE_SCHEMAS = {
   },
 
   prices: {
+    stageId: 'b3',
     title: 'Bảng giá Xe & Phụ tùng (Mst_PrdPrice)',
     subtitle: 'Master Data Hub • Quản trị giá bán buôn đại lý và giá bán lẻ toàn quốc',
     endpoint: '/api/master/prices',
     exportModule: 'prices',
+    filterField: 'flagActive',
+    filterLabel: 'Trạng thái',
+    filterOptions: [
+      { value: '1', label: 'Hiệu lực' },
+      { value: '0', label: 'Tạm dừng' }
+    ],
     canCreate: true,
     canEdit: true,
     canDelete: true,
@@ -792,10 +1091,18 @@ export const MODULE_SCHEMAS = {
   },
 
   catalogs: {
+    stageId: 'b1',
     title: 'Ngân hàng, Khu vực & Kỹ thuật viên (Mst_Catalog)',
     subtitle: 'Master Data Hub • Đối tác giải ngân trả góp, Phân vùng kinh doanh & Đội ngũ KTV 3S',
     endpoint: '/api/master/catalogs',
     exportModule: 'catalogs',
+    filterField: 'catalogType',
+    filterLabel: 'Phân nhóm',
+    filterOptions: [
+      { value: 'Bank', label: 'Ngân hàng (Bank)' },
+      { value: 'Area', label: 'Khu vực (Area)' },
+      { value: 'Engineer', label: 'Kỹ thuật viên (Engineer)' }
+    ],
     canCreate: true,
     canEdit: true,
     canDelete: true,
@@ -822,10 +1129,21 @@ export const MODULE_SCHEMAS = {
   },
 
   columns: {
+    stageId: 'b5',
     title: 'Cấu hình Cột động Hệ thống (Mst_ColumnConfig)',
     subtitle: 'Master Data Hub • Tùy biến hiển thị cột nghiệp vụ cho toàn bộ bảng dữ liệu Veloca',
     endpoint: '/api/master/columns',
     exportModule: 'columns',
+    filterField: 'columnFormat',
+    filterLabel: 'Định dạng',
+    filterOptions: [
+      { value: 'Text', label: 'Text' },
+      { value: 'Code', label: 'Code' },
+      { value: 'CurrencyVnd', label: 'CurrencyVnd' },
+      { value: 'Date', label: 'Date' },
+      { value: 'Badge', label: 'Badge' },
+      { value: 'QR', label: 'QR' }
+    ],
     canCreate: true,
     canEdit: true,
     canDelete: true,

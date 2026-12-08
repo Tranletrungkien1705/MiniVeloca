@@ -221,6 +221,7 @@ export default function App() {
               refreshNonce={refreshNonce}
               onToast={showToast}
               onAfterMutate={loadDashboard}
+              onNavigate={setActiveKey}
             />
           )}
         </main>
@@ -256,6 +257,7 @@ export default function App() {
       <VinaCopilotDrawer
         botName="VelocaCopilot"
         roleLabel={session?.roles?.length ? session.roles.join(', ') : 'Guest'}
+        providerLabel="Gemini 3.5 Flash · Hybrid AI"
         suggestedPrompts={[
           'Tra cứu bản tin kỹ thuật ECU',
           'Kiểm tra hạn mức thuê bao Portal',
