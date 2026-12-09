@@ -1,6 +1,7 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -134,7 +135,43 @@ builder.Services.AddAuthentication(options =>
     };
 });
 
-builder.Services.AddAuthorization();
+static bool IsAnonymousPath(PathString path)
+{
+    if (!path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase))
+    {
+        return true; // static files / SPA fallback / health
+    }
+    return path.StartsWithSegments("/api/auth", StringComparison.OrdinalIgnoreCase)
+        || path.StartsWithSegments("/api/v1/auth", StringComparison.OrdinalIgnoreCase)
+        || path.StartsWithSegments("/api/v1/consent", StringComparison.OrdinalIgnoreCase)
+        || path.StartsWithSegments("/api/v1/copilot", StringComparison.OrdinalIgnoreCase);
+}
+
+var securedPolicy = new AuthorizationPolicyBuilder()
+    .RequireAssertion(c =>
+        c.User.Identity?.IsAuthenticated == true
+        || (c.Resource is HttpContext hc && (
+            IsAnonymousPath(hc.Request.Path)
+            || hc.Request.Path.Equals("/health", StringComparison.OrdinalIgnoreCase)
+            || hc.Request.Path.Equals("/healthz", StringComparison.OrdinalIgnoreCase))))
+    .Build();
+
+builder.Services.AddAuthorization(o =>
+{
+    o.FallbackPolicy = securedPolicy;
+});
+
+builder.Services.AddCors(o => o.AddPolicy("VelocaCors", p => p
+    .SetIsOriginAllowed(origin =>
+    {
+        if (!Uri.TryCreate(origin, UriKind.Absolute, out var u)) return false;
+        if (u.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase)) return true;
+        return u.Scheme == Uri.UriSchemeHttps
+            && u.Host.EndsWith(".onrender.com", StringComparison.OrdinalIgnoreCase);
+    })
+    .AllowAnyHeader()
+    .AllowAnyMethod()
+    .AllowCredentials()));
 
 builder.Services.AddSingleton<IVinaCopilotTool, SearchBulletinsTool>();
 builder.Services.AddSingleton<IVinaCopilotTool, CheckSubscriptionQuotaTool>();
@@ -191,7 +228,7 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
     options.KnownProxies.Clear();
 });
 
-builder.Services.AddControllers();
+builder.Services.AddControllers(o => o.Filters.Add(new Microsoft.AspNetCore.Mvc.Authorization.AuthorizeFilter(securedPolicy)));
 
 var app = builder.Build();
 app.UseForwardedHeaders();
@@ -216,7 +253,46 @@ else
     await VelocaSeeder.SeedAsync(db);
 }
 
+app.UseCors("VelocaCors");
 app.UseAuthentication();
+
+// X-Api-Key: key = hex(HMAC-SHA256(VELOCA_APIKEY_SECRET, OrgId)); X-Org-Id must match an Active tenant in DB.
+app.Use(async (ctx, next) =>
+{
+    if (ctx.User.Identity?.IsAuthenticated != true
+        && ctx.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase)
+        && ctx.Request.Headers.TryGetValue("X-Api-Key", out var keyValues)
+        && ctx.Request.Headers.TryGetValue("X-Org-Id", out var orgValues))
+    {
+        var secret = Environment.GetEnvironmentVariable("VELOCA_APIKEY_SECRET");
+        var key = keyValues.ToString();
+        var orgId = orgValues.ToString();
+        if (!string.IsNullOrWhiteSpace(secret) && !string.IsNullOrWhiteSpace(key) && !string.IsNullOrWhiteSpace(orgId))
+        {
+            var expected = Convert.ToHexString(System.Security.Cryptography.HMACSHA256.HashData(
+                System.Text.Encoding.UTF8.GetBytes(secret), System.Text.Encoding.UTF8.GetBytes(orgId)));
+            var ok = System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
+                System.Text.Encoding.UTF8.GetBytes(expected.ToLowerInvariant()),
+                System.Text.Encoding.UTF8.GetBytes(key.Trim().ToLowerInvariant()));
+            if (ok)
+            {
+                var db = ctx.RequestServices.GetRequiredService<VelocaDbContext>();
+                var tenantOk = await db.NetworkTenants.AsNoTracking()
+                    .AnyAsync(t => t.OrgId == orgId && t.Status == "Active", ctx.RequestAborted);
+                if (tenantOk)
+                {
+                    var id = new ClaimsIdentity(
+                        [new Claim("sub", "apikey:" + orgId), new Claim("name", "ApiKey " + orgId),
+                         new Claim("org_id", orgId), new Claim("role", "ApiClient")],
+                        "ApiKey", "name", "role");
+                    ctx.User = new ClaimsPrincipal(id);
+                }
+            }
+        }
+    }
+    await next();
+});
+
 app.UseAuthorization();
 
 app.Use(async (ctx, next) =>
@@ -245,11 +321,11 @@ app.MapVinaSsoAuthEndpoints(o =>
 {
     o.Authority = ssoAuthority;
     o.ClientId = Environment.GetEnvironmentVariable("SSO_CLIENT_ID") ?? "vinacore-fleet-sso";
-    o.LegacyPasswordClientSecret = Environment.GetEnvironmentVariable("SSO_CLIENT_SECRET") ?? "service-secret-demo";
+    o.LegacyPasswordClientSecret = Environment.GetEnvironmentVariable("SSO_CLIENT_SECRET") ?? string.Empty;
     o.EnableLegacyPasswordLoginApi = false;
 });
 app.UseVinaCorePlatform("/api/v1/consent", "/api/v1/copilot");
-app.MapFallbackToFile("index.html");
+app.MapFallbackToFile("index.html").AllowAnonymous();
 
 app.Run();
 

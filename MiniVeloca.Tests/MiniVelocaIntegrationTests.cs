@@ -58,6 +58,13 @@ public sealed class MiniVelocaIntegrationTests : IClassFixture<VelocaWebFactory>
         return token;
     }
 
+    private async Task<HttpClient> CreateAuthenticatedClientAsync(string email = "admin@veloca.vn")
+    {
+        var client = CreateClientWithCleanCookies();
+        await LoginAsAsync(client, email);
+        return client;
+    }
+
     [Fact]
     public async Task T01_Healthz_Returns200Immediately_WithReadyState()
     {
@@ -88,7 +95,7 @@ public sealed class MiniVelocaIntegrationTests : IClassFixture<VelocaWebFactory>
     [Fact]
     public async Task T03_Dashboard_AggregatesAllThreeLegacyPillars()
     {
-        using var client = CreateClientWithCleanCookies();
+        using var client = await CreateAuthenticatedClientAsync();
         var resp = await client.GetAsync("/api/dashboard");
         Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
         using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
@@ -102,7 +109,7 @@ public sealed class MiniVelocaIntegrationTests : IClassFixture<VelocaWebFactory>
     [Fact]
     public async Task T04_Skycic_Bulletin_FullCrudLifecycle()
     {
-        using var client = CreateClientWithCleanCookies();
+        using var client = await CreateAuthenticatedClientAsync();
         var createResp = await client.PostAsJsonAsync("/api/skycic/bulletins", new
         {
             bulletinNoUser = "TBKT-TEST-99",
@@ -134,7 +141,7 @@ public sealed class MiniVelocaIntegrationTests : IClassFixture<VelocaWebFactory>
     [Fact]
     public async Task T05_Skycic_Insurance_CreateAndRenewPlusOneYear()
     {
-        using var client = CreateClientWithCleanCookies();
+        using var client = await CreateAuthenticatedClientAsync();
         var createResp = await client.PostAsJsonAsync("/api/skycic/insurances", new
         {
             plateNo = "30K-889.99",
@@ -160,7 +167,7 @@ public sealed class MiniVelocaIntegrationTests : IClassFixture<VelocaWebFactory>
     [Fact]
     public async Task T06_Skycic_PriceSyncJob_RecomputesDealerPricesAndLogsRun()
     {
-        using var client = CreateClientWithCleanCookies();
+        using var client = await CreateAuthenticatedClientAsync();
         var runResp = await client.PostAsync("/api/skycic/price-sync/run", null);
         Assert.Equal(HttpStatusCode.OK, runResp.StatusCode);
         using var doc = JsonDocument.Parse(await runResp.Content.ReadAsStringAsync());
@@ -174,7 +181,7 @@ public sealed class MiniVelocaIntegrationTests : IClassFixture<VelocaWebFactory>
     [Fact]
     public async Task T07_Skycic_ToolGenNetWork_ProvisionsTenantAndStarterSubscription()
     {
-        using var client = CreateClientWithCleanCookies();
+        using var client = await CreateAuthenticatedClientAsync();
         var netName = $"Đại lý Veloca Huế {Guid.NewGuid().ToString("N")[..4]}";
         var resp = await client.PostAsJsonAsync("/api/skycic/networks", new
         {
@@ -193,7 +200,7 @@ public sealed class MiniVelocaIntegrationTests : IClassFixture<VelocaWebFactory>
     [Fact]
     public async Task T08_IDealer_Contract_And_Invoice_Crud()
     {
-        using var client = CreateClientWithCleanCookies();
+        using var client = await CreateAuthenticatedClientAsync();
         var ctrResp = await client.PostAsJsonAsync("/api/idealer/contracts", new
         {
             customerName = "Phạm Tuấn Kiệt",
@@ -219,7 +226,7 @@ public sealed class MiniVelocaIntegrationTests : IClassFixture<VelocaWebFactory>
     [Fact]
     public async Task T09_IDealer_HandoverMinutes_CreateAndExportValidPdf()
     {
-        using var client = CreateClientWithCleanCookies();
+        using var client = await CreateAuthenticatedClientAsync();
         var createResp = await client.PostAsJsonAsync("/api/idealer/handovers", new
         {
             dlrContractNo = "HDMB-HN01-2026-001",
@@ -243,7 +250,7 @@ public sealed class MiniVelocaIntegrationTests : IClassFixture<VelocaWebFactory>
     [Fact]
     public async Task T10_IDealer_BorrowCommitment_ExportValidPdf()
     {
-        using var client = CreateClientWithCleanCookies();
+        using var client = await CreateAuthenticatedClientAsync();
         var list = await client.GetFromJsonAsync<JsonElement>("/api/idealer/borrows");
         var id = list[0].GetProperty("id").GetString()!;
         var pdfBytes = await client.GetByteArrayAsync($"/api/idealer/borrows/{id}/pdf");
@@ -254,7 +261,7 @@ public sealed class MiniVelocaIntegrationTests : IClassFixture<VelocaWebFactory>
     [Fact]
     public async Task T11_IDealer_CancellationMinutes_ExportValidPdf()
     {
-        using var client = CreateClientWithCleanCookies();
+        using var client = await CreateAuthenticatedClientAsync();
         var list = await client.GetFromJsonAsync<JsonElement>("/api/idealer/cancellations");
         var id = list[0].GetProperty("id").GetString()!;
         var pdfBytes = await client.GetByteArrayAsync($"/api/idealer/cancellations/{id}/pdf");
@@ -265,7 +272,7 @@ public sealed class MiniVelocaIntegrationTests : IClassFixture<VelocaWebFactory>
     [Fact]
     public async Task T12_IDealer_WarehouseInbound_QR_Lot_Serial_Crud()
     {
-        using var client = CreateClientWithCleanCookies();
+        using var client = await CreateAuthenticatedClientAsync();
         var resp = await client.PostAsJsonAsync("/api/idealer/inventory", new
         {
             invCodeInActual = "KHO-HN01",
@@ -287,7 +294,7 @@ public sealed class MiniVelocaIntegrationTests : IClassFixture<VelocaWebFactory>
     [Fact]
     public async Task T13_Portal_Subscriptions_Campaigns_And_ETickets_Lifecycle()
     {
-        using var client = CreateClientWithCleanCookies();
+        using var client = await CreateAuthenticatedClientAsync();
         var subResp = await client.PostAsJsonAsync("/api/portal/subscriptions", new
         {
             dealerName = "Veloca Quảng Ngãi 3S",
@@ -315,7 +322,7 @@ public sealed class MiniVelocaIntegrationTests : IClassFixture<VelocaWebFactory>
     [Fact]
     public async Task T14_Master_Dealers_Customers_Catalogs_And_Columns_Crud()
     {
-        using var client = CreateClientWithCleanCookies();
+        using var client = await CreateAuthenticatedClientAsync();
         var banks = await client.GetFromJsonAsync<JsonElement>("/api/master/catalogs?type=Bank");
         Assert.True(banks.GetArrayLength() >= 5);
 
@@ -335,7 +342,7 @@ public sealed class MiniVelocaIntegrationTests : IClassFixture<VelocaWebFactory>
     [Fact]
     public async Task T15_Exports_AllModules_ReturnValidExcelPkAndPdfMagicBytes()
     {
-        using var client = CreateClientWithCleanCookies();
+        using var client = await CreateAuthenticatedClientAsync();
         foreach (var mod in new[]
         {
             "dashboard", "bulletins", "contracts", "inventory", "tickets", "dealers",
