@@ -28,7 +28,15 @@ function AppInner() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [navSearch, setNavSearch] = useState('');
-  const [session, setSession] = useState(DEFAULT_SESSION);
+  const [session, setSession] = useState({ ...DEFAULT_SESSION, checked: false });
+  const [ssoError, setSsoError] = useState(
+    () => new URLSearchParams(window.location.search).get('sso_error') || ''
+  );
+  const [openGroups, setOpenGroups] = useState(() => {
+    const first = SIDEBAR_GROUPS[0]?.group;
+    const hit = SIDEBAR_GROUPS.find((g) => g.items.some((i) => i.key === 'dashboard'));
+    return new Set([hit?.group || first].filter(Boolean));
+  });
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authModalTab, setAuthModalTab] = useState('login');
   const [dashboardData, setDashboardData] = useState(null);
@@ -59,24 +67,35 @@ function AppInner() {
   // Handle ?sso_error=... cleanly on OAuth2 callback failure
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const ssoErr = params.get('sso_error');
-    if (ssoErr) {
-      showToast(
-        `Đăng nhập tập trung MiniSSO chưa hoàn tất (${ssoErr}). Vui lòng bấm Đăng nhập MiniSSO để thử lại.`,
-        true
-      );
+    if (params.get('sso_error')) {
       params.delete('sso_error');
       const clean = `${window.location.pathname}${params.toString() ? `?${params}` : ''}`;
       window.history.replaceState({}, '', clean);
     }
-  }, [showToast]);
+  }, []);
+
+  // Auto-open the active screen's group on route change
+  useEffect(() => {
+    const hit = SIDEBAR_GROUPS.find((g) => g.items.some((i) => i.key === activeKey));
+    if (!hit) return;
+    setOpenGroups((prev) => (prev.has(hit.group) ? prev : new Set(prev).add(hit.group)));
+  }, [activeKey]);
+
+  const toggleGroup = (name) => {
+    setOpenGroups((prev) => {
+      const next = new Set(prev);
+      if (next.has(name)) next.delete(name);
+      else next.add(name);
+      return next;
+    });
+  };
 
   const loadSession = useCallback(async () => {
     try {
       const s = await apiGet('/api/auth/session');
-      setSession((prev) => ({ ...prev, ...s }));
+      setSession((prev) => ({ ...prev, ...s, checked: true }));
     } catch {
-      setSession(DEFAULT_SESSION);
+      setSession({ ...DEFAULT_SESSION, checked: true });
     }
   }, []);
 
@@ -102,6 +121,13 @@ function AppInner() {
     const base = session?.ssoLoginUrl || '/api/auth/sso/login';
     window.location.assign(`${base}?returnTo=${encodeURIComponent(returnTo)}`);
   }, [session?.ssoLoginUrl]);
+
+  // Full-page redirect to MiniSSO when unauthenticated
+  useEffect(() => {
+    if (session.checked && !session.authenticated && !ssoError) {
+      startSsoLogin();
+    }
+  }, [session.checked, session.authenticated, ssoError, startSsoLogin]);
 
   const handleLogout = useCallback(async () => {
     let ssoLogoutUrl = null;
@@ -184,8 +210,75 @@ function AppInner() {
     setAuthModalOpen(true);
   };
 
+  const searching = navSearch.trim().length > 0;
+  const hasExport = Boolean(exportConfig?.onExportExcel || exportConfig?.onExportPdf);
+
+  if (!session.checked || (!session.authenticated && !ssoError)) {
+    return (
+      <div
+        style={{
+          minHeight: '100dvh',
+          display: 'grid',
+          placeItems: 'center',
+          background: '#0f172a',
+          color: '#e2e8f0',
+          fontSize: '15px',
+          fontWeight: 600,
+          padding: '16px',
+          textAlign: 'center'
+        }}
+      >
+        Đang đồng bộ phiên đăng nhập tập trung MiniSSO...
+      </div>
+    );
+  }
+
+  if (!session.authenticated) {
+    return (
+      <div
+        style={{
+          minHeight: '100dvh',
+          display: 'grid',
+          placeItems: 'center',
+          background: '#0f172a',
+          padding: '16px'
+        }}
+      >
+        <div
+          style={{
+            background: '#ffffff',
+            borderRadius: '14px',
+            padding: '28px',
+            maxWidth: '420px',
+            width: '100%',
+            textAlign: 'center',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '14px'
+          }}
+        >
+          <h2 style={{ margin: 0, color: '#0f172a' }}>MiniVeloca Enterprise</h2>
+          <p style={{ margin: 0, color: '#b91c1c', fontSize: '13.5px' }}>
+            Đăng nhập tập trung MiniSSO chưa hoàn tất ({ssoError}). Vui lòng thử lại.
+          </p>
+          <button type="button" className="vc-btn vc-btn-primary" onClick={startSsoLogin}>
+            Đăng nhập tập trung qua MiniSSO
+          </button>
+          <a
+            href={session?.ssoRegisterUrl || 'https://minisso.onrender.com/register'}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{ color: '#1d4ed8', fontWeight: 600, fontSize: '13.5px' }}
+          >
+            Đăng ký tài khoản mới
+          </a>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="vc-shell">
+    <div className={`vc-shell ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
       <VinaMobileDrawer
         open={mobileNavOpen}
         onClose={() => setMobileNavOpen(false)}
@@ -220,10 +313,20 @@ function AppInner() {
             aria-label="Lọc nhanh danh mục phân hệ"
           />
         </div>
-        {filteredGroups.map((grp) => (
+        {filteredGroups.map((grp) => {
+          const isOpen = searching || openGroups.has(grp.group);
+          return (
           <div key={grp.group}>
-            <div className="mv-sidebar-group-title">{grp.group}</div>
-            {grp.items.map((item) => (
+            <button
+              type="button"
+              className="mv-sidebar-group-title mv-group-toggle"
+              aria-expanded={isOpen}
+              onClick={() => toggleGroup(grp.group)}
+            >
+              <span>{grp.group}</span>
+              <span aria-hidden="true">{isOpen ? '▾' : '▸'}</span>
+            </button>
+            {isOpen && grp.items.map((item) => (
               <button
                 key={item.key}
                 type="button"
@@ -237,7 +340,8 @@ function AppInner() {
               </button>
             ))}
           </div>
-        ))}
+          );
+        })}
       </VinaMobileDrawer>
 
       <div className="vc-main-wrap">
@@ -252,6 +356,15 @@ function AppInner() {
             >
               ☰
             </button>
+            <button
+              type="button"
+              className="vc-collapse-btn mv-desktop-collapse"
+              onClick={() => setSidebarCollapsed((c) => !c)}
+              aria-label={sidebarCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
+              title={sidebarCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
+            >
+              {sidebarCollapsed ? '☰' : '⇄'}
+            </button>
             <div className="mv-topbar-context">
               <div className="vc-topbar-title">MiniVeloca · {currentContext.label}</div>
               <div className="mv-topbar-crumb">{currentContext.group}</div>
@@ -259,62 +372,50 @@ function AppInner() {
           </div>
 
           <div className="mv-topbar-right">
-            <div className="vc-export-bar" role="toolbar" aria-label="Thanh xuất dữ liệu theo màn hình">
-              <button
-                type="button"
-                className="vc-btn vc-btn-excel"
-                disabled={Boolean(exportBusy) || !exportConfig?.onExportExcel}
-                onClick={() => handleScreenExport('xlsx')}
-                title={`Xuất Excel (.xlsx) · ${exportConfig?.title || currentContext.label}`}
-              >
-                <span>{exportBusy === 'xlsx' ? 'Đang xuất...' : 'Xuất Excel (.xlsx)'}</span>
-              </button>
-              <button
-                type="button"
-                className="vc-btn vc-btn-pdf"
-                disabled={Boolean(exportBusy) || !exportConfig?.onExportPdf}
-                onClick={() => handleScreenExport('pdf')}
-                title={`In / Tải PDF · ${exportConfig?.title || currentContext.label}`}
-              >
-                <span>{exportBusy === 'pdf' ? 'Đang tạo...' : 'In / Tải PDF'}</span>
-              </button>
-            </div>
-
-            {session?.authenticated ? (
-              <>
-                <button
-                  type="button"
-                  className="mv-user-pill"
-                  onClick={() => openAuthModal('login')}
-                  title="Xem thông tin tài khoản MiniSSO & Đồng thuận"
-                >
-                  <span>
-                    👤 {session.tenant ? `[${session.tenant}] ` : ''}
-                    {session.name || session.email}
-                  </span>
-                </button>
-                <button type="button" className="vc-btn mv-btn-sm" onClick={handleLogout}>
-                  Đăng xuất
-                </button>
-              </>
-            ) : (
-              <>
-                <button type="button" className="vc-btn vc-btn-primary mv-btn-sm" onClick={startSsoLogin}>
-                  🔐 Đăng nhập MiniSSO
-                </button>
-                <button
-                  type="button"
-                  className="vc-btn mv-btn-sm"
-                  onClick={() => openAuthModal('register')}
-                >
-                  Đăng ký
-                </button>
-              </>
-            )}
+            <button
+              type="button"
+              className="mv-user-pill"
+              onClick={() => openAuthModal('login')}
+              title="Xem thông tin tài khoản MiniSSO & Đồng thuận"
+            >
+              <span>
+                👤 {session.tenant ? `[${session.tenant}] ` : ''}
+                {session.name || session.email}
+              </span>
+            </button>
+            <button type="button" className="vc-btn mv-btn-sm" onClick={handleLogout}>
+              Đăng xuất
+            </button>
           </div>
         </header>
 
         <main className="vc-main-content">
+          {hasExport ? (
+            <div className="vc-export-bar mv-page-subbar" role="toolbar" aria-label="Thanh xuất dữ liệu màn hình">
+              {exportConfig?.onExportExcel ? (
+                <button
+                  type="button"
+                  className="vc-btn vc-btn-excel"
+                  disabled={Boolean(exportBusy)}
+                  onClick={() => handleScreenExport('xlsx')}
+                  title={`Xuất Excel (.xlsx) · ${exportConfig?.title || currentContext.label}`}
+                >
+                  <span>{exportBusy === 'xlsx' ? 'Đang xuất...' : 'Xuất Excel (.xlsx)'}</span>
+                </button>
+              ) : null}
+              {exportConfig?.onExportPdf ? (
+                <button
+                  type="button"
+                  className="vc-btn vc-btn-pdf"
+                  disabled={Boolean(exportBusy)}
+                  onClick={() => handleScreenExport('pdf')}
+                  title={`In / Tải PDF · ${exportConfig?.title || currentContext.label}`}
+                >
+                  <span>{exportBusy === 'pdf' ? 'Đang tạo...' : 'In / Tải PDF'}</span>
+                </button>
+              ) : null}
+            </div>
+          ) : null}
           {activeKey === 'dashboard' ? (
             <DashboardView
               data={dashboardData}
