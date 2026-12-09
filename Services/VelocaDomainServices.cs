@@ -38,7 +38,8 @@ public sealed class VelocaTokenService
             new(ClaimTypes.Name, user.FullName),
             new("role", user.Role),
             new(ClaimTypes.Role, user.Role),
-            new("dealer_code", user.DealerCode)
+            new("dealer_code", user.DealerCode),
+            new("tenant", user.DealerCode)
         };
 
         var token = new JwtSecurityToken(

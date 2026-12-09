@@ -43,51 +43,6 @@ public sealed class AuthController : ControllerBase
         _httpFactory = httpFactory;
     }
 
-    [HttpGet("/api/auth/session")]
-    [AllowAnonymous]
-    public async Task<IActionResult> GetSession(CancellationToken ct)
-    {
-        var authenticated = User.Identity?.IsAuthenticated == true;
-        if (!authenticated)
-        {
-            return Ok(new
-            {
-                authenticated = false,
-                userId = (string?)null,
-                name = (string?)null,
-                email = (string?)null,
-                roles = Array.Empty<string>(),
-                consent = new { hasAcceptedTier1 = false, hasAcceptedTier2 = false, policyVersion = VinaConsentPolicy.Default.PolicyVersion }
-            });
-        }
-
-        var uid = User.FindFirstValue("sub") ?? User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
-        var email = User.FindFirstValue("email") ?? User.FindFirstValue(ClaimTypes.Email);
-        var name = User.Identity?.Name ?? User.FindFirstValue("name") ?? email ?? uid;
-        var roles = User.FindAll("role")
-            .Concat(User.FindAll(ClaimTypes.Role))
-            .Select(c => c.Value)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToArray();
-
-        var consent = await _consentStore.GetStatusAsync(uid, email, ct);
-        return Ok(new
-        {
-            authenticated = true,
-            userId = uid,
-            name,
-            email,
-            roles,
-            consent = new
-            {
-                hasAcceptedTier1 = consent.HasAcceptedTier1,
-                hasAcceptedTier2 = consent.HasAcceptedTier2,
-                isRevoked = consent.IsRevoked,
-                policyVersion = consent.PolicyVersion
-            }
-        });
-    }
-
     [HttpGet("/api/whoami")]
     [Authorize]
     public IActionResult WhoAmI()
@@ -98,6 +53,7 @@ public sealed class AuthController : ControllerBase
             sub = User.FindFirstValue("sub") ?? User.FindFirstValue(ClaimTypes.NameIdentifier),
             name = User.Identity?.Name ?? User.FindFirstValue("name"),
             email = User.FindFirstValue("email") ?? User.FindFirstValue(ClaimTypes.Email),
+            tenant = User.FindFirstValue("tenant") ?? User.FindFirstValue("dealer_code") ?? "VinaCore",
             roles = User.FindAll("role").Concat(User.FindAll(ClaimTypes.Role)).Select(c => c.Value).Distinct(StringComparer.OrdinalIgnoreCase).ToArray()
         });
     }
@@ -238,7 +194,7 @@ public sealed class AuthController : ControllerBase
         }
 
         // 2. Fallback to MiniSSO OIDC ROPC if external SSO_AUTHORITY is configured & reachable
-        var ssoAuthority = Environment.GetEnvironmentVariable("SSO_AUTHORITY") ?? "https://minisso.onrender.com";
+        var ssoAuthority = (Environment.GetEnvironmentVariable("SSO_AUTHORITY") ?? "https://minisso.onrender.com").TrimEnd('/');
         var ssoClientSecret = Environment.GetEnvironmentVariable("SSO_CLIENT_SECRET") ?? "service-secret-demo";
         try
         {
@@ -254,7 +210,16 @@ public sealed class AuthController : ControllerBase
                 ["scope"] = "openid profile email roles"
             });
 
-            using var resp = await http.PostAsync($"{ssoAuthority.TrimEnd('/')}/oauth/token", form, ct);
+            using var resp = await http.PostAsync($"{ssoAuthority}/oauth/token", form, ct);
+            var code = (int)resp.StatusCode;
+            if (code == 429)
+            {
+                return StatusCode(503, new { error = "SSO_RATE_LIMITED", message = "Máy chủ MiniSSO đang quá tải tạm thời (HTTP 429). Vui lòng thử lại sau 2 giây." });
+            }
+            if (code >= 500)
+            {
+                return StatusCode(503, new { error = "SSO_UNAVAILABLE", message = $"Máy chủ MiniSSO đang khởi động (HTTP {code}). Vui lòng thử lại sau vài giây." });
+            }
             if (!resp.IsSuccessStatusCode)
             {
                 return Unauthorized(new { error = "INVALID_CREDENTIALS", message = "Email hoặc mật khẩu không đúng." });
@@ -277,20 +242,6 @@ public sealed class AuthController : ControllerBase
         {
             return Unauthorized(new { error = "INVALID_CREDENTIALS", message = "Email hoặc mật khẩu không đúng." });
         }
-    }
-
-    [HttpPost("/api/auth/logout")]
-    [AllowAnonymous]
-    public IActionResult Logout()
-    {
-        Response.Cookies.Delete("vc_access_token", new CookieOptions
-        {
-            HttpOnly = true,
-            SameSite = SameSiteMode.Lax,
-            Secure = Request.IsHttps,
-            Path = "/"
-        });
-        return Ok(new { ok = true });
     }
 
     private void AppendTokenCookie(string token, int maxAgeSeconds)

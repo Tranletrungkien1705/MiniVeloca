@@ -47,6 +47,63 @@ export async function apiDelete(url) {
   return parseResponse(res);
 }
 
+export async function downloadExport(url, fallbackName, opts = {}) {
+  const headers = {};
+  if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
+  const res = await fetch(url, {
+    method: opts.method || 'GET',
+    credentials: 'include',
+    headers,
+    body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined
+  });
+  if (!res.ok) {
+    const errTxt = await res.text();
+    let msg = `Xuất tệp thất bại (HTTP ${res.status})`;
+    try {
+      const j = JSON.parse(errTxt);
+      if (j?.error || j?.message) msg = j.error || j.message;
+    } catch {}
+    throw new Error(msg);
+  }
+  const blob = await res.blob();
+  const blobUrl = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = blobUrl;
+  a.download = fallbackName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
+}
+
+export function slugifyVietnamese(value, fallback = 'du-lieu-miniveloca') {
+  const slug = String(value || '')
+    .toLowerCase()
+    .replace(/đ/g, 'd')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '');
+  return slug || fallback;
+}
+
+export function exportCurrentTable(kind, title, columns, rows, subtitle = '', fileSlug = '') {
+  const isXlsx = kind === 'xlsx';
+  const url = isXlsx ? '/api/export/table.xlsx' : '/api/export/table.pdf';
+  const baseName = slugifyVietnamese(fileSlug || title);
+  const filename = `${baseName}.${kind}`;
+  return downloadExport(url, filename, {
+    method: 'POST',
+    body: {
+      title,
+      subtitle,
+      fileName: filename,
+      columns,
+      rows
+    }
+  });
+}
+
 export function fmtVnd(value) {
   const num = Number(value ?? 0);
   if (Number.isNaN(num)) return '0 đ';

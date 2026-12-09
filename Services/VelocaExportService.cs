@@ -7,6 +7,13 @@ using VinaCore.Core.Pdf;
 
 namespace MiniVeloca.Services;
 
+public sealed record ExportTableRequest(
+    string? Title,
+    string? Subtitle,
+    string? FileName,
+    List<string>? Columns,
+    List<List<JsonElement>>? Rows);
+
 public sealed class VelocaExportService
 {
     private readonly VelocaDbContext _db;
@@ -26,14 +33,59 @@ public sealed class VelocaExportService
         }
 
         var sheet = await BuildSingleModuleSheetAsync(key, ct);
-        return (VinaExcelWriter.GenerateMultiSheet([sheet]), $"MiniVeloca-{key}-{DateTime.UtcNow.AddHours(7):yyyyMMdd}.xlsx");
+        return (VinaExcelWriter.GenerateMultiSheet([sheet]), $"MiniVeloca-{sheet.Name}-{DateTime.UtcNow.AddHours(7):yyyyMMdd}.xlsx");
     }
 
     public async Task<(byte[] Bytes, string FileName)> ExportPdfAsync(string? module, CancellationToken ct = default)
     {
         var key = (module ?? "dashboard").Trim().ToLowerInvariant();
         var req = await BuildPdfRequestAsync(key, ct);
-        return (VinaPdfWriter.Generate(req), $"MiniVeloca-{key}-{DateTime.UtcNow.AddHours(7):yyyyMMdd}.pdf");
+        var slug = key == "dashboard" ? "BaoCaoTongHop" : SanitizeSlug(key);
+        return (VinaPdfWriter.Generate(req), $"MiniVeloca-{slug}-{DateTime.UtcNow.AddHours(7):yyyyMMdd}.pdf");
+    }
+
+    public byte[] ExportTableExcel(ExportTableRequest req)
+    {
+        var cols = req.Columns is { Count: > 0 } ? req.Columns : ["Dữ liệu"];
+        var rows = (req.Rows ?? [])
+            .Select(r => (IReadOnlyList<object?>)Enumerable.Range(0, cols.Count)
+                .Select(i => i < r.Count ? JsonCellToObject(r[i]) : "")
+                .ToArray())
+            .ToList();
+
+        var excelCols = cols.Select(h => new VinaExcelColumn(h, VinaExcelFormat.Text)).ToList();
+        var title = string.IsNullOrWhiteSpace(req.Title) ? "BÁO CÁO DỮ LIỆU MINIVELOCA" : req.Title.Trim();
+        var subtitle = string.IsNullOrWhiteSpace(req.Subtitle)
+            ? $"MiniVeloca Enterprise • Xuất lúc {DateTime.UtcNow.AddHours(7):dd/MM/yyyy HH:mm} (UTC+7)"
+            : req.Subtitle.Trim();
+
+        return VinaExcelWriter.GenerateSingleSheet("DuLieu", excelCols, rows, title, subtitle);
+    }
+
+    public byte[] ExportTablePdf(ExportTableRequest req)
+    {
+        var title = string.IsNullOrWhiteSpace(req.Title) ? "BÁO CÁO DỮ LIỆU MINIVELOCA" : req.Title.Trim();
+        var cols = req.Columns is { Count: > 0 } ? req.Columns : ["Nội dung"];
+        var rows = (req.Rows ?? [])
+            .Select(r => (IReadOnlyList<string>)Enumerable.Range(0, cols.Count)
+                .Select(i => i < r.Count ? JsonCellToString(r[i]) : "")
+                .ToList())
+            .ToList();
+
+        var pdfCols = cols.Select(c => new VinaPdfColumn(c, 1.0, false)).ToList();
+        return VinaPdfWriter.Generate(new VinaPdfDocumentRequest
+        {
+            Title = title,
+            Subtitle = string.IsNullOrWhiteSpace(req.Subtitle)
+                ? $"Xuất dữ liệu trực tiếp theo màn hình ({rows.Count} bản ghi)"
+                : req.Subtitle.Trim(),
+            SystemName = "MiniVeloca Enterprise",
+            DocumentCode = $"SCR-{DateTime.UtcNow.AddHours(7):yyyyMMdd}",
+            Landscape = cols.Count > 5,
+            Columns = pdfCols,
+            Rows = rows,
+            SignOff = new VinaPdfSignOff("Người lập biểu", "Nhân viên vận hành", "Phê duyệt", "Quản lý Đại lý")
+        });
     }
 
     public byte[] GenerateHandoverPdf(HandoverMinutes item)
@@ -378,6 +430,44 @@ public sealed class VelocaExportService
                     cols.Select(x => (IReadOnlyList<object?>)[x.TableName, x.ColumnName, x.ColumnFormat, x.ColumnDesc, x.DisplayOrder, x.IsVisible ? "Có" : "Ẩn"]).ToList(),
                     "CẤU HÌNH CỘT ĐỘNG (Mst_ColumnConfig)");
 
+            case "price-sync":
+                var jobs = await _db.PriceSyncJobRuns.AsNoTracking().OrderByDescending(j => j.ExecutedAtUtc).Take(100).ToListAsync(ct);
+                return new VinaExcelSheet("JobCapNhatGia",
+                    [new("Mã Job"), new("Người kích hoạt"), new("SKU xử lý", VinaExcelFormat.Integer), new("Giá cập nhật", VinaExcelFormat.Integer), new("Thời gian (ms)", VinaExcelFormat.Integer), new("Trạng thái"), new("Chi tiết kết quả"), new("Thời điểm UTC")],
+                    jobs.Select(x => (IReadOnlyList<object?>)[x.JobCode, x.TriggeredBy, x.SkusProcessed, x.PricesUpdated, x.DurationMs, x.Status, x.Summary, x.ExecutedAtUtc]).ToList(),
+                    "NHẬT KÝ JOB CẬP NHẬT GIÁ HÀNG HÓA (JobCapNhatGiaHangHoa)");
+
+            case "networks":
+                var nets = await _db.NetworkTenants.AsNoTracking().OrderByDescending(n => n.CreatedAtUtc).ToListAsync(ct);
+                return new VinaExcelSheet("MangLuoiTenant",
+                    [new("Network ID"), new("Org ID"), new("Tên mạng lưới / Đại lý"), new("MST"), new("Tỉnh/TP"), new("Gói dịch vụ"), new("Cluster DB"), new("Email Quản trị"), new("Trạng thái")],
+                    nets.Select(x => (IReadOnlyList<object?>)[x.NetworkId, x.OrgId, x.NetworkName, x.TaxCode, x.ProvinceCode, x.PackageCode, x.DbShard, x.AdminEmail, x.Status]).ToList(),
+                    "MẠNG LƯỚI TENANT ĐẠI LÝ (ToolGenNetWork)");
+
+            case "packages":
+                var pkgs = (await _db.LicensePackages.AsNoTracking().ToListAsync(ct))
+                    .OrderBy(p => p.MonthlyPrice)
+                    .ToList();
+                return new VinaExcelSheet("GoiLicenseInos",
+                    [new("Mã gói"), new("Tên gói dịch vụ"), new("Phân loại"), new("Chu kỳ"), new("Đơn giá / tháng", VinaExcelFormat.CurrencyVnd), new("Quota Users", VinaExcelFormat.Integer), new("Quota Call/tháng", VinaExcelFormat.Integer), new("Mô tả tính năng")],
+                    pkgs.Select(x => (IReadOnlyList<object?>)[x.PackageCode, x.PackageName, x.LicenseType, x.SubscriptionType, x.MonthlyPrice, x.MaxUsers, x.MaxMonthlyCalls, x.Description]).ToList(),
+                    "DANH MỤC GÓI LICENSE PORTAL (Inos_Package)");
+
+            case "calls":
+                var calls = await _db.CallLogs.AsNoTracking().OrderByDescending(c => c.StartDTime).ToListAsync(ct);
+                return new VinaExcelSheet("NhatKyTongDai",
+                    [new("Mã cuộc gọi"), new("Chiến dịch"), new("Khách hàng"), new("Số điện thoại"), new("Hướng"), new("Kết quả"), new("Thời lượng (s)", VinaExcelFormat.Integer), new("Agent"), new("Thời điểm")],
+                    calls.Select(x => (IReadOnlyList<object?>)[x.CallId, x.CampaignCode, x.CustomerName, x.RemoteNumber, x.CallType, x.State, x.TalkTimeSeconds, x.AgentUserName, x.StartDTime]).ToList(),
+                    "NHẬT KÝ TỔNG ĐÀI ĐA KÊNH (Call_Call)");
+
+            case "emails":
+                var emails = await _db.EmailBatches.AsNoTracking().OrderByDescending(e => e.SentAtUtc).ToListAsync(ct);
+                return new VinaExcelSheet("ChienDichEmail",
+                    [new("Mã đợt gửi"), new("Tiêu đề Email"), new("Người nhận", VinaExcelFormat.Integer), new("Đã gửi", VinaExcelFormat.Integer), new("Tỷ lệ mở (%)", VinaExcelFormat.Decimal), new("Người gửi"), new("Trạng thái"), new("Thời điểm gửi")],
+                    emails.Select(x => (IReadOnlyList<object?>)[x.BatchCode, x.Subject, x.RecipientCount, x.SentCount, x.OpenRate, x.SenderName, x.Status, x.SentAtUtc]).ToList(),
+                    "CHIẾN DỊCH EMAIL HÀNG LOẠT (Email_BatchSendEmail)");
+
+            case "dealers":
             default:
                 var dlrs = await _db.MstDealers.AsNoTracking().ToListAsync(ct);
                 return new VinaExcelSheet("DaiLy_MstDealer",
@@ -453,4 +543,27 @@ public sealed class VelocaExportService
         double d => d >= 1000d ? $"{d:N0}" : $"{d:N2}",
         _ => val.ToString() ?? string.Empty
     };
+
+    private static object JsonCellToObject(JsonElement el) => el.ValueKind switch
+    {
+        JsonValueKind.String => el.GetString() ?? string.Empty,
+        JsonValueKind.Number => el.TryGetInt64(out var l) ? l : el.TryGetDecimal(out var m) ? m : el.ToString(),
+        JsonValueKind.True => "Có",
+        JsonValueKind.False => "Không",
+        JsonValueKind.Null or JsonValueKind.Undefined => string.Empty,
+        _ => el.ToString()
+    };
+
+    private static string JsonCellToString(JsonElement el) => el.ValueKind switch
+    {
+        JsonValueKind.String => el.GetString() ?? string.Empty,
+        JsonValueKind.Null or JsonValueKind.Undefined => string.Empty,
+        _ => el.ToString()
+    };
+
+    private static string SanitizeSlug(string value)
+    {
+        var cleaned = new string((value ?? "baocao").Trim().Where(ch => char.IsLetterOrDigit(ch) || ch == '-' || ch == '_').ToArray());
+        return string.IsNullOrWhiteSpace(cleaned) ? "baocao" : cleaned;
+    }
 }

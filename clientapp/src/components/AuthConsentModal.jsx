@@ -1,13 +1,23 @@
-import React, { useEffect, useState } from 'react';
-import { apiGet, apiPost } from '../api.js';
+import React, { useEffect, useMemo, useState } from 'react';
+import { apiGet, apiPost, exportCurrentTable } from '../api.js';
 import {
   VINACORE_CONSENT_POLICY_VERSION,
   VinaConsentCheckbox,
+  useVinaPageExport,
   validateVinaConsentState
 } from '../vinacore-ui/index.js';
 
-export function AuthConsentPanel({ session, onSessionChanged, onToast, onCloseModal }) {
-  const [tab, setTab] = useState('login');
+export function AuthConsentPanel({
+  session,
+  initialTab = 'login',
+  registerScreenExport = false,
+  onStartSsoLogin,
+  onLogout,
+  onSessionChanged,
+  onToast,
+  onCloseModal
+}) {
+  const [tab, setTab] = useState(initialTab);
   const [email, setEmail] = useState('admin@veloca.vn');
   const [password, setPassword] = useState('Veloca@2026');
   const [fullName, setFullName] = useState('');
@@ -18,15 +28,73 @@ export function AuthConsentPanel({ session, onSessionChanged, onToast, onCloseMo
   const [tier2, setTier2] = useState(false);
   const [showConsentError, setShowConsentError] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [consentStatus, setConsentStatus] = useState(null);
   const [consentExport, setConsentExport] = useState(null);
 
   useEffect(() => {
+    setTab(initialTab);
+  }, [initialTab]);
+
+  useEffect(() => {
     if (session?.authenticated) {
-      apiGet('/api/v1/consent/export')
-        .then(setConsentExport)
-        .catch(() => {});
+      Promise.all([
+        apiGet('/api/v1/consent/me').catch(() => null),
+        apiGet('/api/v1/consent/export').catch(() => null)
+      ]).then(([status, exp]) => {
+        if (status) setConsentStatus(status);
+        if (exp) setConsentExport(exp);
+      });
+    } else {
+      setConsentStatus(null);
+      setConsentExport(null);
     }
   }, [session]);
+
+  const exportRows = useMemo(() => {
+    if (!session?.authenticated) {
+      return [['Chưa đăng nhập', '—', '—', '—', 'Vui lòng đăng nhập MiniSSO']];
+    }
+    return [
+      [
+        session.name || '—',
+        session.email || '—',
+        session.tenant || 'VinaCore',
+        (session.roles || []).join(', ') || 'User',
+        consentStatus?.hasAcceptedTier1 ? 'Đã đồng ý Mức 1' : 'Quản lý tại MiniSSO'
+      ]
+    ];
+  }, [session, consentStatus]);
+
+  useVinaPageExport(
+    registerScreenExport
+      ? {
+          title: 'Hồ sơ Tài khoản MiniSSO & Đồng thuận NĐ 13/2023',
+          onExportExcel: () =>
+            exportCurrentTable(
+              'xlsx',
+              'Hồ sơ Tài khoản MiniSSO & Đồng thuận NĐ 13/2023',
+              ['Họ và tên', 'Email', 'Tổ chức (Tenant)', 'Vai trò', 'Trạng thái NĐ 13'],
+              exportRows,
+              'MiniVeloca Enterprise • Đồng bộ định danh tập trung MiniSSO',
+              'miniveloca-tai-khoan-minisso'
+            ),
+          onExportPdf: () =>
+            exportCurrentTable(
+              'pdf',
+              'Hồ sơ Tài khoản MiniSSO & Đồng thuận NĐ 13/2023',
+              ['Họ và tên', 'Email', 'Tổ chức (Tenant)', 'Vai trò', 'Trạng thái NĐ 13'],
+              exportRows,
+              'MiniVeloca Enterprise • Đồng bộ định danh tập trung MiniSSO',
+              'miniveloca-tai-khoan-minisso'
+            )
+        }
+      : null,
+    [registerScreenExport, exportRows]
+  );
+
+  const ssoRegisterUrl = session?.ssoRegisterUrl || 'https://minisso.onrender.com/register';
+  const ssoPortalUrl = session?.ssoPortalUrl || 'https://minisso.onrender.com/portal';
+  const ssoAuthority = session?.ssoAuthority || 'https://minisso.onrender.com';
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -96,8 +164,12 @@ export function AuthConsentPanel({ session, onSessionChanged, onToast, onCloseMo
       await apiPost('/api/v1/consent/revoke', { revokeTier2Only: tier2Only });
       onToast?.(tier2Only ? 'Đã tắt đồng thuận Mức 2 (lưu lịch sử AI).' : 'Đã thu hồi đồng thuận dữ liệu cá nhân.');
       await onSessionChanged?.();
-      const refreshed = await apiGet('/api/v1/consent/export');
-      setConsentExport(refreshed);
+      const [status, exp] = await Promise.all([
+        apiGet('/api/v1/consent/me').catch(() => null),
+        apiGet('/api/v1/consent/export').catch(() => null)
+      ]);
+      if (status) setConsentStatus(status);
+      if (exp) setConsentExport(exp);
     } catch (err) {
       onToast?.(err.message, true);
     } finally {
@@ -105,7 +177,11 @@ export function AuthConsentPanel({ session, onSessionChanged, onToast, onCloseMo
     }
   };
 
-  const handleLogout = async () => {
+  const handleLogoutClick = async () => {
+    if (onLogout) {
+      await onLogout();
+      return;
+    }
     await apiPost('/api/auth/logout', {});
     onToast?.('Đã đăng xuất.');
     await onSessionChanged?.();
@@ -117,22 +193,32 @@ export function AuthConsentPanel({ session, onSessionChanged, onToast, onCloseMo
         <div className="vc-card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
             <div>
-              <h3 style={{ margin: 0, fontSize: '16px' }}>Phiên đăng nhập: {session.name}</h3>
+              <h3 style={{ margin: 0, fontSize: '16px' }}>
+                [{session.tenant || 'VinaCore'}] {session.name}
+              </h3>
               <div style={{ fontSize: '13px', color: '#64748b' }}>
-                Email: {session.email} • Vai trò: {(session.roles || []).join(', ')}
+                Email: {session.email} • Tổ chức: <strong>{session.tenant || 'VinaCore'}</strong> • Vai trò:{' '}
+                {(session.roles || []).join(', ') || 'User'}
               </div>
             </div>
-            <button type="button" className="vc-btn" onClick={handleLogout}>
+            <button type="button" className="vc-btn" onClick={handleLogoutClick}>
               Đăng xuất
             </button>
           </div>
           <div style={{ marginTop: '12px', padding: '12px', background: '#f8fafc', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
             <div style={{ fontWeight: 700, fontSize: '13.5px', marginBottom: '6px' }}>
-              Trạng thái Đồng thuận Dữ liệu Cá nhân (Nghị định 13/2023/NĐ-CP · v{session.consent?.policyVersion || '2026.1'})
+              Trạng thái Đồng thuận Dữ liệu Cá nhân (Nghị định 13/2023/NĐ-CP · v
+              {consentStatus?.policyVersion || VINACORE_CONSENT_POLICY_VERSION})
             </div>
             <div style={{ fontSize: '13px', color: '#334155', display: 'grid', gap: '4px' }}>
-              <div>Mức 1 (Hồ sơ &amp; Đăng nhập): <strong>{session.consent?.hasAcceptedTier1 ? 'Đã đồng ý ✓' : 'Chưa đồng ý / Đã rút lại'}</strong></div>
-              <div>Mức 2 (Giao diện &amp; Lịch sử Copilot AI): <strong>{session.consent?.hasAcceptedTier2 ? 'Đang bật ✓' : 'Đang tắt'}</strong></div>
+              <div>
+                Mức 1 (Hồ sơ &amp; Đăng nhập):{' '}
+                <strong>{consentStatus?.hasAcceptedTier1 ? 'Đã đồng ý ✓' : 'Quản lý tập trung tại MiniSSO'}</strong>
+              </div>
+              <div>
+                Mức 2 (Giao diện &amp; Lịch sử Copilot AI):{' '}
+                <strong>{consentStatus?.hasAcceptedTier2 ? 'Đang bật ✓' : 'Đang tắt'}</strong>
+              </div>
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '10px' }}>
               <a
@@ -142,6 +228,14 @@ export function AuthConsentPanel({ session, onSessionChanged, onToast, onCloseMo
                 className="vc-btn vc-btn-xml mv-btn-sm"
               >
                 Tải JSON Dữ liệu Cá nhân
+              </a>
+              <a
+                href={`${ssoAuthority}/privacy-consent`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="vc-btn mv-btn-sm"
+              >
+                Quản trị tại MiniSSO →
               </a>
               <button type="button" className="vc-btn mv-btn-sm" disabled={busy} onClick={() => handleRevoke(true)}>
                 Tắt Mức 2 (Lịch sử AI)
@@ -172,60 +266,144 @@ export function AuthConsentPanel({ session, onSessionChanged, onToast, onCloseMo
             className={`vc-btn ${tab === 'login' ? 'vc-btn-primary' : ''}`}
             onClick={() => setTab('login')}
           >
-            Đăng nhập SSO / Tài khoản
+            Đăng nhập MiniSSO
           </button>
           <button
             type="button"
             className={`vc-btn ${tab === 'register' ? 'vc-btn-primary' : ''}`}
             onClick={() => setTab('register')}
           >
-            Đăng ký (NĐ 13/2023)
+            Đăng ký tài khoản
           </button>
         </div>
 
         {tab === 'login' ? (
-          <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            <div className="mv-form-grid">
-              <div className="mv-field">
-                <label htmlFor="login-email">Email công việc</label>
-                <input
-                  id="login-email"
-                  type="email"
-                  className="vc-input"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <div
+              style={{
+                padding: '14px',
+                borderRadius: '10px',
+                background: '#eff6ff',
+                border: '1px solid #bfdbfe',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '10px'
+              }}
+            >
+              <div style={{ fontWeight: 700, fontSize: '14px', color: '#1e3a8a' }}>
+                Xác thực Tập trung MiniSSO (OAuth2 / OIDC PKCE)
               </div>
-              <div className="mv-field">
-                <label htmlFor="login-pass">Mật khẩu</label>
-                <input
-                  id="login-pass"
-                  type="password"
-                  className="vc-input"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                />
+              <div style={{ fontSize: '13px', color: '#334155', lineHeight: 1.5 }}>
+                Đăng nhập một lần cho toàn bộ hệ sinh thái VinaCore &amp; tự động đồng bộ Tổ chức (Tenant) và Vai trò.
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
+                <button
+                  type="button"
+                  className="vc-btn vc-btn-primary"
+                  onClick={onStartSsoLogin}
+                >
+                  🔐 Đăng nhập tập trung qua MiniSSO
+                </button>
+                <a
+                  href={ssoRegisterUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="vc-btn"
+                >
+                  Đăng ký tài khoản mới
+                </a>
+                <a
+                  href={ssoPortalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="vc-btn mv-btn-sm"
+                >
+                  Cổng ứng dụng MiniSSO
+                </a>
               </div>
             </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
-              <button type="submit" className="vc-btn vc-btn-primary" disabled={busy}>
-                {busy ? 'Đang xác thực...' : 'Đăng nhập'}
-              </button>
-              <button type="button" className="vc-btn mv-btn-sm" disabled={busy} onClick={() => handleQuickDemo('admin@veloca.vn')}>
-                Demo Admin
-              </button>
-              <button type="button" className="vc-btn mv-btn-sm" disabled={busy} onClick={() => handleQuickDemo('sales@veloca.vn')}>
-                Demo Sales (TVBH)
-              </button>
-              <button type="button" className="vc-btn mv-btn-sm" disabled={busy} onClick={() => handleQuickDemo('ketoan@veloca.vn')}>
-                Demo Kế toán
-              </button>
-            </div>
-          </form>
+
+            <form
+              onSubmit={handleLogin}
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '12px',
+                paddingTop: '10px',
+                borderTop: '1px solid #e2e8f0'
+              }}
+            >
+              <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#475569' }}>
+                Hoặc đăng nhập bằng tài khoản cục bộ MiniVeloca
+              </div>
+              <div className="mv-form-grid">
+                <div className="mv-field">
+                  <label htmlFor="login-email">Email công việc</label>
+                  <input
+                    id="login-email"
+                    type="email"
+                    className="vc-input"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="mv-field">
+                  <label htmlFor="login-pass">Mật khẩu</label>
+                  <input
+                    id="login-pass"
+                    type="password"
+                    className="vc-input"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                  />
+                </div>
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
+                <button type="submit" className="vc-btn" disabled={busy}>
+                  {busy ? 'Đang xác thực...' : 'Đăng nhập cục bộ'}
+                </button>
+                <button type="button" className="vc-btn mv-btn-sm" disabled={busy} onClick={() => handleQuickDemo('admin@veloca.vn')}>
+                  Demo Admin
+                </button>
+                <button type="button" className="vc-btn mv-btn-sm" disabled={busy} onClick={() => handleQuickDemo('sales@veloca.vn')}>
+                  Demo Sales (TVBH)
+                </button>
+                <button type="button" className="vc-btn mv-btn-sm" disabled={busy} onClick={() => handleQuickDemo('ketoan@veloca.vn')}>
+                  Demo Kế toán
+                </button>
+              </div>
+            </form>
+          </div>
         ) : (
           <form onSubmit={handleRegister} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div
+              style={{
+                padding: '10px 12px',
+                borderRadius: '8px',
+                background: '#f8fafc',
+                border: '1px solid #e2e8f0',
+                fontSize: '12.5px',
+                color: '#334155',
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '8px'
+              }}
+            >
+              <span>Bạn muốn tạo tài khoản dùng chung cho toàn bộ 39 ứng dụng?</span>
+              <a
+                href={ssoRegisterUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="vc-btn mv-btn-sm vc-btn-xml"
+              >
+                Đăng ký tài khoản mới (MiniSSO) →
+              </a>
+            </div>
+
             <div className="mv-form-grid">
               <div className="mv-field">
                 <label htmlFor="reg-name">Họ và tên</label>

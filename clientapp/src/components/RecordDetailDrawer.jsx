@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { STATUS_BADGE } from '../config/moduleSchemas.js';
 
 export function RecordDetailDrawer({
@@ -10,6 +10,8 @@ export function RecordDetailDrawer({
   onDelete,
   onRunAction
 }) {
+  const backdropDown = useRef(false);
+
   if (!open || !row || !schema) return null;
 
   return (
@@ -18,9 +20,17 @@ export function RecordDetailDrawer({
       role="dialog"
       aria-modal="true"
       aria-label={`Chi tiết ${schema.title}`}
-      onClick={onClose}
+      onMouseDown={(e) => {
+        backdropDown.current = e.target === e.currentTarget;
+      }}
+      onClick={(e) => {
+        if (backdropDown.current && e.target === e.currentTarget) {
+          onClose?.();
+        }
+        backdropDown.current = false;
+      }}
     >
-      <aside className="mv-drawer" onClick={(e) => e.stopPropagation()}>
+      <aside className="mv-drawer">
         <div className="mv-drawer-head">
           <div style={{ minWidth: 0 }}>
             <div style={{ fontSize: '11px', fontWeight: 700, color: '#2563eb', textTransform: 'uppercase' }}>

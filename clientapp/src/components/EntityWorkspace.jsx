@@ -1,13 +1,25 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { apiDelete, apiGet, apiPost, apiPut, fmtNum, fmtVnd } from '../api.js';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { apiDelete, apiGet, apiPost, apiPut, exportCurrentTable, fmtNum, fmtVnd } from '../api.js';
 import { MODULE_SCHEMAS, STATUS_BADGE } from '../config/moduleSchemas.js';
-import { VinaDataGrid } from '../vinacore-ui/index.js';
+import { VinaDataGrid, useVinaPageExport } from '../vinacore-ui/index.js';
 import { RecordDetailDrawer } from './RecordDetailDrawer.jsx';
 import { StagePipelineHeader } from './StagePipelineHeader.jsx';
+
+function formatExportCell(col, val) {
+  if (col.badge) {
+    const label = typeof col.badge === 'function' ? col.badge(val) : val;
+    return label === null || label === undefined || label === '' ? '—' : String(label);
+  }
+  if (col.format) {
+    return col.format(val);
+  }
+  return val === null || val === undefined || val === '' ? '—' : String(val);
+}
 
 export function EntityWorkspace({ moduleKey, refreshNonce, onToast, onAfterMutate, onNavigate }) {
   const schema = MODULE_SCHEMAS[moduleKey];
   const [rows, setRows] = useState([]);
+  const [displayedRows, setDisplayedRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filterVal, setFilterVal] = useState('ALL');
   const [detailRow, setDetailRow] = useState(null);
@@ -15,8 +27,11 @@ export function EntityWorkspace({ moduleKey, refreshNonce, onToast, onAfterMutat
   const [editingRow, setEditingRow] = useState(null);
   const [formState, setFormState] = useState({});
   const [saving, setSaving] = useState(false);
+  const modalBackdropDown = useRef(false);
 
   useEffect(() => {
+    setRows([]);
+    setDisplayedRows([]);
     setFilterVal('ALL');
     setDetailRow(null);
   }, [moduleKey]);
@@ -113,6 +128,35 @@ export function EntityWorkspace({ moduleKey, refreshNonce, onToast, onAfterMutat
     if (!schema?.filterField || filterVal === 'ALL') return rows;
     return rows.filter((r) => String(r?.[schema.filterField] ?? '') === String(filterVal));
   }, [rows, schema, filterVal]);
+
+  const activeExportRows = displayedRows.length || filteredRows.length === 0 ? displayedRows : filteredRows;
+
+  useVinaPageExport(
+    schema
+      ? {
+          title: schema.title,
+          onExportExcel: () =>
+            exportCurrentTable(
+              'xlsx',
+              schema.title,
+              schema.columns.map((c) => c.header),
+              activeExportRows.map((r) => schema.columns.map((col) => formatExportCell(col, r?.[col.key]))),
+              schema.subtitle,
+              `miniveloca-${moduleKey}`
+            ),
+          onExportPdf: () =>
+            exportCurrentTable(
+              'pdf',
+              schema.title,
+              schema.columns.map((c) => c.header),
+              activeExportRows.map((r) => schema.columns.map((col) => formatExportCell(col, r?.[col.key]))),
+              schema.subtitle,
+              `miniveloca-${moduleKey}`
+            )
+        }
+      : null,
+    [schema, moduleKey, activeExportRows]
+  );
 
   const summaryStats = useMemo(() => {
     const list = filteredRows;
@@ -271,12 +315,12 @@ export function EntityWorkspace({ moduleKey, refreshNonce, onToast, onAfterMutat
       </div>
 
       <VinaDataGrid
+        key={moduleKey}
         columns={gridColumns}
         rows={filteredRows}
         defaultPageSize={15}
         pageSizeOptions={[15, 25, 50]}
-        excelUrl={`/api/export/excel?module=${schema.exportModule || moduleKey}`}
-        pdfUrl={`/api/export/pdf?module=${schema.exportModule || moduleKey}`}
+        onFilteredRowsChange={setDisplayedRows}
         emptyText={loading ? 'Đang tải dữ liệu từ máy chủ...' : 'Chưa có dữ liệu phù hợp.'}
         filterSlot={
           schema.filterOptions?.length ? (
@@ -325,9 +369,17 @@ export function EntityWorkspace({ moduleKey, refreshNonce, onToast, onAfterMutat
           role="dialog"
           aria-modal="true"
           aria-label={editingRow ? 'Cập nhật bản ghi' : 'Thêm mới bản ghi'}
-          onClick={() => setModalOpen(false)}
+          onMouseDown={(e) => {
+            modalBackdropDown.current = e.target === e.currentTarget;
+          }}
+          onClick={(e) => {
+            if (modalBackdropDown.current && e.target === e.currentTarget) {
+              setModalOpen(false);
+            }
+            modalBackdropDown.current = false;
+          }}
         >
-          <div className="vc-modal" onClick={(e) => e.stopPropagation()}>
+          <div className="vc-modal">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
               <h3 style={{ margin: 0, fontSize: '17px', color: '#0f172a' }}>
                 {editingRow ? 'Cập nhật bản ghi' : 'Thêm mới bản ghi'}

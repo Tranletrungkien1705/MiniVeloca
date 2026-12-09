@@ -168,18 +168,6 @@ export const VELOCA_STAGES = [
   }
 ];
 
-export const PILLAR_SHORTCUTS = [
-  { key: 'dashboard', label: 'BI 360° (8 Bước)' },
-  { key: 'bulletins', label: 'B1 · Bản tin Skycic' },
-  { key: 'customers', label: 'B2 · CRM Portal' },
-  { key: 'contracts', label: 'B3 · Hợp đồng iDealer' },
-  { key: 'borrows', label: 'B4 · Cọc & Mượn xe' },
-  { key: 'inventory', label: 'B5 · Kho QR/Serial' },
-  { key: 'handovers', label: 'B6 · BBBG PDF & BH' },
-  { key: 'insurances', label: 'B7 · Bảo hiểm & License' },
-  { key: 'price-sync', label: 'B8 · Job Giá & BI' }
-];
-
 const statusColor = (val) => {
   const s = String(val || '').toLowerCase();
   if (['published', 'active', 'signed', 'delivered', 'completed', 'approved', 'paid', 'closed', 'answered', 'sent', 'already', '1'].includes(s)) {
@@ -366,7 +354,7 @@ export const MODULE_SCHEMAS = {
     title: 'Job Cập nhật Giá Hàng hóa (JobCapNhatGiaHangHoa)',
     subtitle: 'Skycic.Veloca Core • Tính toán lại giá giao đại lý từ Mst_PrdPrice & MapDealerDiscount',
     endpoint: '/api/skycic/price-sync/logs',
-    exportModule: 'prices',
+    exportModule: 'price-sync',
     filterField: 'status',
     filterLabel: 'Trạng thái Job',
     filterOptions: [
@@ -396,7 +384,7 @@ export const MODULE_SCHEMAS = {
     title: 'Khởi tạo Mạng lưới Tenant (ToolGenNetWork)',
     subtitle: 'Skycic.Veloca Core • Provisioning OrgID, DbShard và thuê bao mặc định cho đại lý mới',
     endpoint: '/api/skycic/networks',
-    exportModule: 'dealers',
+    exportModule: 'networks',
     filterField: 'status',
     filterLabel: 'Trạng thái Tenant',
     filterOptions: [
@@ -705,7 +693,7 @@ export const MODULE_SCHEMAS = {
     title: 'Danh mục Gói License Portal (Inos_Package)',
     subtitle: 'VelocaPortal • Cấu hình gói bản quyền Dealer / CRM / Enterprise Suite',
     endpoint: '/api/portal/packages',
-    exportModule: 'subscriptions',
+    exportModule: 'packages',
     filterField: 'licenseType',
     filterLabel: 'Loại License',
     filterOptions: [
@@ -823,7 +811,7 @@ export const MODULE_SCHEMAS = {
     title: 'Nhật ký Tổng đài Omnichannel (Call_Call)',
     subtitle: 'VelocaPortal CRM • Ghi nhận cuộc gọi Inbound/Outbound theo chiến dịch',
     endpoint: '/api/portal/calls',
-    exportModule: 'campaigns',
+    exportModule: 'calls',
     filterField: 'state',
     filterLabel: 'Kết quả cuộc gọi',
     filterOptions: [
@@ -903,7 +891,7 @@ export const MODULE_SCHEMAS = {
     title: 'Chiến dịch Email Hàng loạt (Email_BatchSendEmail)',
     subtitle: 'VelocaPortal CRM • Gửi thông báo bảo dưỡng, tái tục và bảng giá đại lý',
     endpoint: '/api/portal/emails',
-    exportModule: 'campaigns',
+    exportModule: 'emails',
     filterField: 'status',
     filterLabel: 'Trạng thái Gửi',
     filterOptions: [

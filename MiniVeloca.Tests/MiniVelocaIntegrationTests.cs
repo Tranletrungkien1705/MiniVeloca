@@ -336,7 +336,11 @@ public sealed class MiniVelocaIntegrationTests : IClassFixture<VelocaWebFactory>
     public async Task T15_Exports_AllModules_ReturnValidExcelPkAndPdfMagicBytes()
     {
         using var client = CreateClientWithCleanCookies();
-        foreach (var mod in new[] { "dashboard", "bulletins", "contracts", "inventory", "tickets", "dealers" })
+        foreach (var mod in new[]
+        {
+            "dashboard", "bulletins", "contracts", "inventory", "tickets", "dealers",
+            "price-sync", "networks", "packages", "calls", "emails"
+        })
         {
             var xlsxBytes = await client.GetByteArrayAsync($"/api/export/excel?module={mod}");
             Assert.True(xlsxBytes.Length > 1500);
@@ -352,6 +356,30 @@ public sealed class MiniVelocaIntegrationTests : IClassFixture<VelocaWebFactory>
             Assert.True(pdfBytes.Length > 1500);
             Assert.Equal("%PDF-", Encoding.ASCII.GetString(pdfBytes, 0, 5));
         }
+
+        // Verify per-screen dynamic table export (Vietnamese title/columns)
+        var tableReq = new
+        {
+            title = "Báo cáo Kiểm định Phân hệ Đại lý",
+            subtitle = "Xuất trực tiếp theo màn hình đang mở",
+            fileName = "miniveloca-dai-ly",
+            columns = new[] { "Mã ĐL", "Tên Đại lý", "Tỉnh/TP", "Trạng thái" },
+            rows = new[]
+            {
+                new[] { "DL-HN01", "Veloca Thăng Long 3S", "Hà Nội", "Hoạt động" }
+            }
+        };
+
+        var tblXlsxResp = await client.PostAsJsonAsync("/api/export/table.xlsx", tableReq);
+        Assert.Equal(HttpStatusCode.OK, tblXlsxResp.StatusCode);
+        var tblXlsx = await tblXlsxResp.Content.ReadAsByteArrayAsync();
+        Assert.Equal((byte)'P', tblXlsx[0]);
+        Assert.Equal((byte)'K', tblXlsx[1]);
+
+        var tblPdfResp = await client.PostAsJsonAsync("/api/export/table.pdf", tableReq);
+        Assert.Equal(HttpStatusCode.OK, tblPdfResp.StatusCode);
+        var tblPdf = await tblPdfResp.Content.ReadAsByteArrayAsync();
+        Assert.Equal("%PDF-", Encoding.ASCII.GetString(tblPdf, 0, 5));
     }
 
     [Fact]
@@ -460,5 +488,39 @@ public sealed class MiniVelocaIntegrationTests : IClassFixture<VelocaWebFactory>
         // Audit log recorded ConfirmedAndExecuted
         var auditJson = await adminClient.GetStringAsync("/api/v1/copilot/audit");
         Assert.Contains("ConfirmedAndExecuted", auditJson);
+    }
+
+    [Fact]
+    public async Task T19_SsoEndpoints_ExposeMetadata_RedirectToAuthorize_AndClearSessionOnLogout()
+    {
+        using var noRedirectClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = false,
+            HandleCookies = true
+        });
+
+        var ssoLoginResp = await noRedirectClient.GetAsync("/api/auth/sso/login?returnTo=/contracts");
+        Assert.Equal(HttpStatusCode.Redirect, ssoLoginResp.StatusCode);
+        var location = ssoLoginResp.Headers.Location?.ToString() ?? string.Empty;
+        Assert.Contains("/oauth/authorize", location);
+        Assert.Contains("client_id=vinacore-fleet-sso", location);
+        Assert.Contains("code_challenge_method=S256", location);
+
+        using var client = CreateClientWithCleanCookies();
+        var anonSession = await client.GetFromJsonAsync<JsonElement>("/api/auth/session");
+        Assert.False(anonSession.GetProperty("authenticated").GetBoolean());
+        Assert.Equal("/api/auth/sso/login", anonSession.GetProperty("ssoLoginUrl").GetString());
+        Assert.False(string.IsNullOrWhiteSpace(anonSession.GetProperty("ssoRegisterUrl").GetString()));
+        Assert.False(string.IsNullOrWhiteSpace(anonSession.GetProperty("ssoPortalUrl").GetString()));
+
+        await LoginAsAsync(client, "admin@veloca.vn");
+        var authSession = await client.GetFromJsonAsync<JsonElement>("/api/auth/session");
+        Assert.True(authSession.GetProperty("authenticated").GetBoolean());
+        Assert.False(string.IsNullOrWhiteSpace(authSession.GetProperty("tenant").GetString()));
+
+        var logoutResp = await client.PostAsync("/api/auth/logout", null);
+        Assert.Equal(HttpStatusCode.OK, logoutResp.StatusCode);
+        var logoutJson = await logoutResp.Content.ReadAsStringAsync();
+        Assert.Contains("ssoLogoutUrl", logoutJson);
     }
 }

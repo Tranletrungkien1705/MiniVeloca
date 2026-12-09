@@ -8,6 +8,7 @@ using MiniVeloca.Copilot;
 using MiniVeloca.Data;
 using MiniVeloca.Services;
 using VinaCore.Core;
+using VinaCore.Core.Auth;
 using VinaCore.Core.Copilot;
 using VinaCore.Core.Data;
 
@@ -47,7 +48,7 @@ builder.Services.AddScoped<VelocaOperationsService>();
 builder.Services.AddScoped<VelocaExportService>();
 builder.Services.AddHttpClient();
 
-var ssoAuthority = Environment.GetEnvironmentVariable("SSO_AUTHORITY") ?? "https://minisso.onrender.com";
+var ssoAuthority = (Environment.GetEnvironmentVariable("SSO_AUTHORITY") ?? "https://minisso.onrender.com").TrimEnd('/');
 
 static string? ExtractBearerOrCookieToken(HttpContext ctx)
 {
@@ -240,6 +241,13 @@ app.MapGet("/healthz", () => Results.Ok(new
 })).AllowAnonymous();
 
 app.MapControllers();
+app.MapVinaSsoAuthEndpoints(o =>
+{
+    o.Authority = ssoAuthority;
+    o.ClientId = Environment.GetEnvironmentVariable("SSO_CLIENT_ID") ?? "vinacore-fleet-sso";
+    o.LegacyPasswordClientSecret = Environment.GetEnvironmentVariable("SSO_CLIENT_SECRET") ?? "service-secret-demo";
+    o.EnableLegacyPasswordLoginApi = false;
+});
 app.UseVinaCorePlatform("/api/v1/consent", "/api/v1/copilot");
 app.MapFallbackToFile("index.html");
 

@@ -16,6 +16,7 @@ export function VinaDataGrid({
   xmlUrl,
   filterSlot = null,
   toolbarExtra = null,
+  onFilteredRowsChange = null,
   emptyText = 'Không có bản ghi phù hợp.'
 }) {
   const [search, setSearch] = useState('');
@@ -39,6 +40,10 @@ export function VinaDataGrid({
   useEffect(() => {
     setPage(1);
   }, [search, pageSize, rows.length]);
+
+  useEffect(() => {
+    onFilteredRowsChange?.(filteredRows);
+  }, [filteredRows, onFilteredRowsChange]);
 
   const pageRows = useMemo(() => {
     const start = (safePage - 1) * pageSize;

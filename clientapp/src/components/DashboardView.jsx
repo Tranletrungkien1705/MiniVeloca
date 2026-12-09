@@ -1,17 +1,20 @@
 import React, { useMemo } from 'react';
-import { fmtNum, fmtVnd } from '../api.js';
+import { downloadExport, fmtNum, fmtVnd } from '../api.js';
 import { VELOCA_STAGES } from '../config/moduleSchemas.js';
-import { VinaExportBar, VinaWorkflowMap } from '../vinacore-ui/index.js';
+import { VinaWorkflowMap, useVinaPageExport } from '../vinacore-ui/index.js';
 import { OperationalSnapshotPanel } from './OperationalSnapshotPanel.jsx';
 
 export function DashboardView({ data, loading, onNavigate, onRunPriceSync, runningSync }) {
-  if (loading && !data) {
-    return (
-      <div className="vc-card">
-        <p style={{ margin: 0, color: '#64748b' }}>Đang tải dữ liệu điều hành tổng hợp MiniVeloca...</p>
-      </div>
-    );
-  }
+  useVinaPageExport(
+    {
+      title: 'Báo cáo Điều hành Hệ sinh thái MiniVeloca (BI 360°)',
+      onExportExcel: () =>
+        downloadExport('/api/export/excel?module=dashboard', 'miniveloca-bao-cao-tong-hop-bi.xlsx'),
+      onExportPdf: () =>
+        downloadExport('/api/export/pdf?module=dashboard', 'miniveloca-bao-cao-tong-hop-bi.pdf')
+    },
+    []
+  );
 
   const k = data?.kpis || {};
   const trend = data?.monthlyTrend || [];
@@ -38,6 +41,14 @@ export function DashboardView({ data, loading, onNavigate, onRunPriceSync, runni
     }));
   }, [k, lastSync]);
 
+  if (loading && !data) {
+    return (
+      <div className="vc-card">
+        <p style={{ margin: 0, color: '#64748b' }}>Đang tải dữ liệu điều hành tổng hợp MiniVeloca...</p>
+      </div>
+    );
+  }
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
       <VinaWorkflowMap
@@ -55,20 +66,14 @@ export function DashboardView({ data, loading, onNavigate, onRunPriceSync, runni
             Hợp nhất Skycic.Veloca Core • Veloca.iDealer Operations • VelocaPortal CRM &amp; Licensing
           </p>
         </div>
-        <VinaExportBar
-          excelUrl="/api/export/excel?module=dashboard"
-          pdfUrl="/api/export/pdf?module=dashboard"
-          extraActions={
-            <button
-              type="button"
-              className="vc-btn vc-btn-primary"
-              onClick={onRunPriceSync}
-              disabled={runningSync}
-            >
-              {runningSync ? 'Đang chạy Job Giá...' : '⚡ Chạy Job Cập nhật Giá'}
-            </button>
-          }
-        />
+        <button
+          type="button"
+          className="vc-btn vc-btn-primary"
+          onClick={onRunPriceSync}
+          disabled={runningSync}
+        >
+          {runningSync ? 'Đang chạy Job Giá...' : '⚡ Chạy Job Cập nhật Giá'}
+        </button>
       </div>
 
       {/* 8 KPI Tiles across 3 legacy platforms */}
