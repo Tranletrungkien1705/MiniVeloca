@@ -6,6 +6,7 @@ import { EntityWorkspace } from './components/EntityWorkspace.jsx';
 import { SIDEBAR_GROUPS } from './config/moduleSchemas.js';
 import {
   VinaAppRail,
+  VinaLanguageSwitcher,
   VinaCopilotDrawer,
   VinaMobileDrawer,
   VinaPageExportProvider,
@@ -363,6 +364,7 @@ function AppInner() {
           </div>
 
           <div className="mv-topbar-right">
+            <VinaLanguageSwitcher />
             <button
               type="button"
               className="mv-user-pill"
