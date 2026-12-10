@@ -2,49 +2,49 @@ import { fmtNum, fmtPercent, fmtVnd } from '../api.js';
 
 export const SIDEBAR_GROUPS = [
   {
-    group: '1. Skycic & Khách hàng Portal (B1–B2)',
+    group: 'Khách hàng & Chăm sóc',
     items: [
-      { key: 'dashboard', label: 'Tổng quan BI 360°', icon: '📊', badge: 'LIVE' },
-      { key: 'bulletins', label: 'Bản tin Kỹ thuật (VIN)', icon: '🛠️' },
+      { key: 'dashboard', label: 'Tổng quan', icon: '📊' },
+      { key: 'bulletins', label: 'Bản tin kỹ thuật', icon: '🛠️' },
       { key: 'customers', label: 'Khách hàng Portal', icon: '👥' },
       { key: 'campaigns', label: 'Chiến dịch Đa kênh', icon: '📣' },
       { key: 'calls', label: 'Nhật ký Tổng đài', icon: '📞' },
-      { key: 'emails', label: 'Email Batch', icon: '✉️' }
+      { key: 'emails', label: 'Email hàng loạt', icon: '✉️' }
     ]
   },
   {
-    group: '2. Hợp đồng iDealer, Cọc & Kho QR (B3–B5)',
+    group: 'Hợp đồng, Giá & Kho xe',
     items: [
       { key: 'contracts', label: 'Hợp đồng Mua bán', icon: '📑' },
-      { key: 'prices', label: 'Bảng giá (PrdPrice)', icon: '💰' },
+      { key: 'prices', label: 'Bảng giá', icon: '💰' },
       { key: 'discounts', label: 'Chiết khấu Đại lý', icon: '🏷️' },
       { key: 'borrows', label: 'Cam kết Mượn Xe', icon: '🔑' },
       { key: 'cancellations', label: 'Biên bản Hủy HĐ', icon: '↩️' },
-      { key: 'inventory', label: 'Kho QR / Lot / Serial', icon: '📦' }
+      { key: 'inventory', label: 'Kho xe & mã QR', icon: '📦' }
     ]
   },
   {
-    group: '3. Bàn giao, Bảo hiểm & License (B6–B8)',
+    group: 'Bàn giao, Bảo hành & Bảo hiểm',
     items: [
       { key: 'handovers', label: 'Biên bản Bàn giao Xe', icon: '🚗' },
       { key: 'guarantees', label: 'Bảo hành Xe', icon: '🔧' },
-      { key: 'tickets', label: 'eTicket & SLA', icon: '🎫' },
+      { key: 'tickets', label: 'Phiếu hỗ trợ', icon: '🎫' },
       { key: 'invoices', label: 'Hóa đơn Bán xe', icon: '🧾' },
       { key: 'insurances', label: 'Bảo hiểm & Tái tục', icon: '🛡️' },
-      { key: 'subscriptions', label: 'Thuê bao & Quota', icon: '📜' },
-      { key: 'packages', label: 'Gói License Inos', icon: '💎' },
-      { key: 'price-sync', label: 'Job Cập nhật Giá', icon: '⚡' }
+      { key: 'subscriptions', label: 'Thuê bao & hạn mức', icon: '📜' },
+      { key: 'packages', label: 'Gói dịch vụ', icon: '💎' },
+      { key: 'price-sync', label: 'Cập nhật giá tự động', icon: '⚡' }
     ]
   },
   {
-    group: '4. Danh mục Master & Tuân thủ NĐ 13',
+    group: 'Danh mục & Tài khoản',
     items: [
-      { key: 'dealers', label: 'Đại lý (Mst_Dealer)', icon: '🏢' },
+      { key: 'dealers', label: 'Đại lý', icon: '🏢' },
       { key: 'models', label: 'Dòng xe & Thông số', icon: '🚙' },
       { key: 'catalogs', label: 'Ngân hàng / Vùng / KTV', icon: '🗂️' },
       { key: 'columns', label: 'Cấu hình Cột động', icon: '⚙️' },
-      { key: 'networks', label: 'Cấp Tenant (ToolGen)', icon: '🌐' },
-      { key: 'auth-consent', label: 'Tài khoản & Đồng thuận', icon: '🔐' }
+      { key: 'networks', label: 'Cấp tài khoản đơn vị', icon: '🌐' },
+      { key: 'auth-consent', label: 'Tài khoản & Đồng ý dữ liệu', icon: '🔐' }
     ]
   }
 ];
@@ -79,7 +79,7 @@ export const VELOCA_STAGES = [
       { key: 'customers', label: 'Khách hàng Portal' },
       { key: 'campaigns', label: 'Chiến dịch Đa kênh' },
       { key: 'calls', label: 'Nhật ký Tổng đài' },
-      { key: 'emails', label: 'Email Batch' }
+      { key: 'emails', label: 'Email hàng loạt' }
     ]
   },
   {
@@ -119,7 +119,7 @@ export const VELOCA_STAGES = [
     role: 'Kho vận',
     defaultKey: 'inventory',
     subTabs: [
-      { key: 'inventory', label: 'Kho QR / Lot / Serial' },
+      { key: 'inventory', label: 'Kho xe & mã QR' },
       { key: 'columns', label: 'Cấu hình Cột động' },
       { key: 'models', label: 'Thông số Dòng xe' }
     ]
@@ -135,7 +135,7 @@ export const VELOCA_STAGES = [
     subTabs: [
       { key: 'handovers', label: 'Biên bản Bàn giao (PDF)' },
       { key: 'guarantees', label: 'Bảo hành Xe' },
-      { key: 'tickets', label: 'eTicket & SLA' }
+      { key: 'tickets', label: 'Phiếu hỗ trợ' }
     ]
   },
   {
@@ -148,8 +148,8 @@ export const VELOCA_STAGES = [
     defaultKey: 'insurances',
     subTabs: [
       { key: 'insurances', label: 'Bảo hiểm & Tái tục' },
-      { key: 'subscriptions', label: 'Thuê bao & Quota' },
-      { key: 'packages', label: 'Gói License Inos' }
+      { key: 'subscriptions', label: 'Thuê bao & hạn mức' },
+      { key: 'packages', label: 'Gói dịch vụ' }
     ]
   },
   {
@@ -161,7 +161,7 @@ export const VELOCA_STAGES = [
     role: 'Quản lý',
     defaultKey: 'price-sync',
     subTabs: [
-      { key: 'price-sync', label: 'Job Cập nhật Giá' },
+      { key: 'price-sync', label: 'Cập nhật giá tự động' },
       { key: 'prices', label: 'Bảng giá sau Sync' },
       { key: 'discounts', label: 'Chiết khấu áp dụng' }
     ]

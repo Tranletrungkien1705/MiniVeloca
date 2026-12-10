@@ -33,11 +33,7 @@ function AppInner() {
   const [ssoError, setSsoError] = useState(
     () => new URLSearchParams(window.location.search).get('sso_error') || ''
   );
-  const [openGroups, setOpenGroups] = useState(() => {
-    const first = SIDEBAR_GROUPS[0]?.group;
-    const hit = SIDEBAR_GROUPS.find((g) => g.items.some((i) => i.key === 'dashboard'));
-    return new Set([hit?.group || first].filter(Boolean));
-  });
+  const [openGroups, setOpenGroups] = useState(() => new Set()); // mặc định đóng hết
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authModalTab, setAuthModalTab] = useState('login');
   const [dashboardData, setDashboardData] = useState(null);
@@ -74,13 +70,6 @@ function AppInner() {
       window.history.replaceState({}, '', clean);
     }
   }, []);
-
-  // Auto-open the active screen's group on route change
-  useEffect(() => {
-    const hit = SIDEBAR_GROUPS.find((g) => g.items.some((i) => i.key === activeKey));
-    if (!hit) return;
-    setOpenGroups((prev) => (prev.has(hit.group) ? prev : new Set(prev).add(hit.group)));
-  }, [activeKey]);
 
   const toggleGroup = (name) => {
     setOpenGroups((prev) => {

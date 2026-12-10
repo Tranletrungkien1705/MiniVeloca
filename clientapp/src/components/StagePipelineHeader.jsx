@@ -9,7 +9,7 @@ export function StagePipelineHeader({ moduleKey, stageId, onNavigate }) {
     <div className="mv-stage-card">
       <div className="mv-stage-top">
         <div className="mv-stage-meta">
-          <span className="mv-stage-pill">Bước B{stage.stepNo} / {VELOCA_STAGES.length}</span>
+          <span className="mv-stage-pill">Bước {stage.stepNo} / {VELOCA_STAGES.length}</span>
           <span className="mv-stage-role">{stage.role}</span>
           <span className="mv-stage-title">{stage.title}</span>
         </div>
