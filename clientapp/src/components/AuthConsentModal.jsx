@@ -20,6 +20,7 @@ export function AuthConsentPanel({
   const [tab, setTab] = useState(initialTab);
   const [email, setEmail] = useState('admin@veloca.vn');
   const [password, setPassword] = useState('Veloca@2026');
+  const [showPass, setShowPass] = useState(false);
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [role, setRole] = useState('Sales');
@@ -350,14 +351,19 @@ export function AuthConsentPanel({
                 </div>
                 <div className="mv-field">
                   <label htmlFor="login-pass">Mật khẩu</label>
-                  <input
-                    id="login-pass"
-                    type="password"
-                    className="vc-input"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                  />
+                  <div className="mv-pass-wrap">
+                    <input
+                      id="login-pass"
+                      type={showPass ? 'text' : 'password'}
+                      className="vc-input"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      required
+                    />
+                    <button type="button" className="mv-pass-toggle" onClick={() => setShowPass((v) => !v)} aria-label={showPass ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}>
+                      {showPass ? '🙈' : '👁'}
+                    </button>
+                  </div>
                 </div>
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
@@ -419,7 +425,12 @@ export function AuthConsentPanel({
               </div>
               <div className="mv-field">
                 <label htmlFor="reg-pass">Mật khẩu (&gt;= 6 ký tự)</label>
-                <input id="reg-pass" type="password" className="vc-input" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} />
+                <div className="mv-pass-wrap">
+                  <input id="reg-pass" type={showPass ? 'text' : 'password'} className="vc-input" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} />
+                  <button type="button" className="mv-pass-toggle" onClick={() => setShowPass((v) => !v)} aria-label={showPass ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}>
+                    {showPass ? '🙈' : '👁'}
+                  </button>
+                </div>
               </div>
               <div className="mv-field">
                 <label htmlFor="reg-role">Vai trò công việc</label>

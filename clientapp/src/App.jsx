@@ -5,6 +5,7 @@ import { DashboardView } from './components/DashboardView.jsx';
 import { EntityWorkspace } from './components/EntityWorkspace.jsx';
 import { SIDEBAR_GROUPS } from './config/moduleSchemas.js';
 import {
+  VinaAppRail,
   VinaCopilotDrawer,
   VinaMobileDrawer,
   VinaPageExportProvider,
@@ -279,6 +280,7 @@ function AppInner() {
 
   return (
     <div className={`vc-shell ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
+      <VinaAppRail activeKey="DMS" />
       <VinaMobileDrawer
         open={mobileNavOpen}
         onClose={() => setMobileNavOpen(false)}

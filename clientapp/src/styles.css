@@ -617,3 +617,43 @@ body {
     min-height: 34px;
   }
 }
+
+/* Topbar trắng chuẩn SkyCS (desktop; mobile giữ layout wrap của vinacore-responsive) */
+.vc-topbar {
+  background: #ffffff;
+  color: #0e223d;
+  border-bottom: 1px solid #e2e8f0;
+}
+.vc-topbar .vc-topbar-title,
+.vc-topbar .mv-topbar-context {
+  color: #0e223d;
+}
+.vc-topbar .mv-topbar-crumb {
+  color: #00703c;
+}
+.vc-topbar .vc-hamburger-btn,
+.vc-topbar .vc-collapse-btn,
+.vc-topbar .mv-user-pill {
+  color: #00703c;
+}
+
+.mv-pass-wrap {
+  position: relative;
+  display: flex;
+}
+.mv-pass-wrap .vc-input {
+  width: 100%;
+  padding-right: 40px;
+}
+.mv-pass-toggle {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+  padding: 4px 6px;
+}
