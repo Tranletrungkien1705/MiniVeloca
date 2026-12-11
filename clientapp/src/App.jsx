@@ -5,13 +5,75 @@ import { DashboardView } from './components/DashboardView.jsx';
 import { EntityWorkspace } from './components/EntityWorkspace.jsx';
 import { SIDEBAR_GROUPS } from './config/moduleSchemas.js';
 import {
-  VinaAppRail,
+  VinaAppSwitcherButton,
+  VinaNotifBell,
+  VinaRowDetailHost,
   VinaLanguageSwitcher,
   VinaCopilotDrawer,
   VinaMobileDrawer,
   VinaPageExportProvider,
   useVinaPageExportContext
 } from './vinacore-ui/index.js';
+
+const MenuIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <line x1="4" x2="20" y1="12" y2="12" />
+    <line x1="4" x2="20" y1="6" y2="6" />
+    <line x1="4" x2="20" y1="18" y2="18" />
+  </svg>
+);
+
+const PanelLeftCloseIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect width="18" height="18" x="3" y="3" rx="2" />
+    <path d="M9 3v18" />
+    <path d="m16 15-3-3 3-3" />
+  </svg>
+);
+
+const PanelLeftOpenIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect width="18" height="18" x="3" y="3" rx="2" />
+    <path d="M9 3v18" />
+    <path d="m14 9 3 3-3 3" />
+  </svg>
+);
+
+const ChevronDownIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="m6 9 6 6 6-6" />
+  </svg>
+);
+
+const ChevronRightIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="m9 18 6-6-6-6" />
+  </svg>
+);
+
+const CarBrandIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2" />
+    <circle cx="7" cy="17" r="2" />
+    <path d="M9 17h6" />
+    <circle cx="17" cy="17" r="2" />
+  </svg>
+);
+
+const UserIcon = () => (
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+    <circle cx="12" cy="7" r="4" />
+  </svg>
+);
+
+const LogOutIcon = () => (
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+    <polyline points="16 17 21 12 16 7" />
+    <line x1="21" x2="9" y1="12" y2="12" />
+  </svg>
+);
 
 const DEFAULT_SESSION = {
   authenticated: false,
@@ -270,16 +332,19 @@ function AppInner() {
 
   return (
     <div className={`vc-shell ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
-      <VinaAppRail activeKey="DMS" />
+      <VinaRowDetailHost />
       <VinaMobileDrawer
         open={mobileNavOpen}
         onClose={() => setMobileNavOpen(false)}
-        collapsed={sidebarCollapsed}
-        onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
         brandTitle={
-          <div className="mv-brand-block">
-            <span>MiniVeloca Enterprise</span>
-            <span className="mv-brand-sub">Skycic • iDealer • Portal</span>
+          <div className="mv-brand-wrap">
+            <div className="mv-brand-badge">
+              <CarBrandIcon />
+            </div>
+            <div className="mv-brand-block">
+              <span className="mv-brand-name">MiniVeloca</span>
+              <span className="mv-brand-sub">Skycic · iDealer · Portal</span>
+            </div>
           </div>
         }
         footerSlot={
@@ -289,9 +354,9 @@ function AppInner() {
               href={session?.ssoPortalUrl || 'https://minisso-pw2f.onrender.com/portal'}
               target="_blank"
               rel="noopener noreferrer"
-              style={{ color: '#93c5fd', textDecoration: 'none', fontWeight: 600 }}
+              className="mv-sidebar-portal-link"
             >
-              ← Cổng 39 Ứng dụng
+              ← Cổng Ứng dụng VinaCore
             </a>
           </div>
         }
@@ -308,30 +373,32 @@ function AppInner() {
         {filteredGroups.map((grp) => {
           const isOpen = searching || openGroups.has(grp.group);
           return (
-          <div key={grp.group}>
-            <button
-              type="button"
-              className="mv-sidebar-group-title mv-group-toggle"
-              aria-expanded={isOpen}
-              onClick={() => toggleGroup(grp.group)}
-            >
-              <span>{grp.group}</span>
-              <span aria-hidden="true">{isOpen ? '▾' : '▸'}</span>
-            </button>
-            {isOpen && grp.items.map((item) => (
+            <div key={grp.group} className="mv-sidebar-group">
               <button
-                key={item.key}
                 type="button"
-                title={item.label}
-                className={`vc-nav-item ${activeKey === item.key ? 'active' : ''}`}
-                onClick={() => handleSelectNav(item.key)}
+                className="mv-sidebar-group-title mv-group-toggle"
+                aria-expanded={isOpen}
+                onClick={() => toggleGroup(grp.group)}
               >
-                <span aria-hidden="true">{item.icon}</span>
-                <span className="mv-nav-label">{item.label}</span>
-                {item.badge ? <span className="mv-nav-badge">{item.badge}</span> : null}
+                <span className="mv-group-label">{grp.group}</span>
+                <span className="mv-group-chev" aria-hidden="true">
+                  {isOpen ? <ChevronDownIcon /> : <ChevronRightIcon />}
+                </span>
               </button>
-            ))}
-          </div>
+              {isOpen && grp.items.map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  title={item.label}
+                  className={`vc-nav-item ${activeKey === item.key ? 'active' : ''}`}
+                  onClick={() => handleSelectNav(item.key)}
+                >
+                  <span className="mv-nav-ico" aria-hidden="true">{item.icon}</span>
+                  <span className="mv-nav-label">{item.label}</span>
+                  {item.badge ? <span className="mv-nav-badge">{item.badge}</span> : null}
+                </button>
+              ))}
+            </div>
           );
         })}
       </VinaMobileDrawer>
@@ -346,24 +413,26 @@ function AppInner() {
               aria-label="Mở menu"
               aria-expanded={mobileNavOpen}
             >
-              ☰
+              <MenuIcon />
             </button>
             <button
               type="button"
-              className="vc-collapse-btn mv-desktop-collapse"
+              className="vc-sidebar-toggle-btn mv-desktop-collapse"
               onClick={() => setSidebarCollapsed((c) => !c)}
-              aria-label={sidebarCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
-              title={sidebarCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
+              aria-label={sidebarCollapsed ? 'Mở rộng menu trái' : 'Thu gọn menu trái'}
+              title={sidebarCollapsed ? 'Mở rộng menu trái' : 'Thu gọn menu trái'}
             >
-              {sidebarCollapsed ? '☰' : '⇄'}
+              {sidebarCollapsed ? <PanelLeftOpenIcon /> : <PanelLeftCloseIcon />}
             </button>
+            <VinaAppSwitcherButton />
             <div className="mv-topbar-context">
               <div className="vc-topbar-title">MiniVeloca · {currentContext.label}</div>
               <div className="mv-topbar-crumb">{currentContext.group}</div>
             </div>
           </div>
 
-          <div className="mv-topbar-right">
+          <div className="mv-topbar-right vc-topbar-actions">
+            <VinaNotifBell />
             <VinaLanguageSwitcher />
             <button
               type="button"
@@ -371,13 +440,21 @@ function AppInner() {
               onClick={() => openAuthModal('login')}
               title="Xem thông tin tài khoản MiniSSO & Đồng thuận"
             >
-              <span>
-                👤 {session.tenant ? `[${session.tenant}] ` : ''}
+              <UserIcon />
+              <span className="mv-user-pill-text">
+                {session.tenant ? `[${session.tenant}] ` : ''}
                 {session.name || session.email}
               </span>
             </button>
-            <button type="button" className="vc-btn mv-btn-sm" onClick={handleLogout}>
-              Đăng xuất
+            <button
+              type="button"
+              className="vc-btn mv-btn-sm mv-logout-btn"
+              onClick={handleLogout}
+              title="Đăng xuất"
+              aria-label="Đăng xuất"
+            >
+              <LogOutIcon />
+              <span className="mv-btn-label">Đăng xuất</span>
             </button>
           </div>
         </header>
