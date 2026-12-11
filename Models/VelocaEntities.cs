@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations;
 namespace MiniVeloca.Models;
 
 // ==========================================
-// 1. SKYCIC.VELOCA CORE
+// 1. VINACORE VELOCA CORE
 // ==========================================
 
 public sealed class BtlBulletin

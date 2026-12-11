@@ -53,7 +53,7 @@ export function DashboardView({ data, loading, onNavigate, onRunPriceSync, runni
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
       <VinaWorkflowMap
         title="Bản đồ Luồng Nghiệp vụ Hợp nhất Veloca (8 Bước Đầu – Cuối)"
-        subtitle="Skycic.Veloca Core • Veloca.iDealer • VelocaPortal CRM — Bấm trực tiếp vào bất kỳ bước nào hoặc lọc theo vai trò để mở màn hình thao tác."
+        subtitle="VinaCore Veloca Core • Veloca.iDealer • VelocaPortal CRM — Bấm trực tiếp vào bất kỳ bước nào hoặc lọc theo vai trò để mở màn hình thao tác."
         steps={workflowSteps}
         activeStepId="b8"
         onSelectStep={(step) => step?.defaultKey && onNavigate?.(step.defaultKey)}
@@ -63,7 +63,7 @@ export function DashboardView({ data, loading, onNavigate, onRunPriceSync, runni
         <div>
           <h1 className="mv-section-title">Trung tâm Điều hành 360° — MiniVeloca Enterprise</h1>
           <p className="mv-section-sub">
-            Hợp nhất Skycic.Veloca Core • Veloca.iDealer Operations • VelocaPortal CRM &amp; Licensing
+            Hợp nhất VinaCore Veloca Core • Veloca.iDealer Operations • VelocaPortal CRM &amp; Licensing
           </p>
         </div>
         <button
@@ -196,7 +196,7 @@ export function DashboardView({ data, loading, onNavigate, onRunPriceSync, runni
       {/* Quick Pillar Matrix */}
       <div className="vc-grid-3">
         <div className="vc-card">
-          <div style={{ fontWeight: 700, fontSize: '15px', marginBottom: '6px' }}>1. Skycic.Veloca Core</div>
+          <div style={{ fontWeight: 700, fontSize: '15px', marginBottom: '6px' }}>1. VinaCore Veloca Core</div>
           <p style={{ margin: '0 0 12px', fontSize: '13px', color: '#64748b' }}>
             Quản trị Bản tin kỹ thuật VIN, Bảo hiểm tái tục, Bảo hành, Chiết khấu &amp; Job Giá.
           </p>

@@ -53,7 +53,7 @@ public sealed class SearchBulletinsTool : IVinaCopilotTool
         ]).ToList();
 
         return new CopilotToolResult(
-            Summary: $"Tìm thấy {matched.Count} bản tin kỹ thuật (Btl_Bulletin) phù hợp trong hệ thống Skycic.Veloca.",
+            Summary: $"Tìm thấy {matched.Count} bản tin kỹ thuật (Btl_Bulletin) phù hợp trong hệ thống VinaCore Veloca.",
             Table: new CopilotTableData("Bản tin Kỹ thuật & Triệu hồi", ["Số bản tin", "Tiêu đề", "Loại", "Hết hạn", "Trạng thái"], rows),
             ExportLinks:
             [

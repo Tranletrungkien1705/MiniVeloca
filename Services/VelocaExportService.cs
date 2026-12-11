@@ -268,8 +268,8 @@ public sealed class VelocaExportService
 
         var summaryRows = new List<IReadOnlyList<object?>>
         {
-            new object?[] { "Skycic.Veloca Core", "Bản tin kỹ thuật đang mở (Published)", bulletins.Count(b => b.Status == "Published"), "Bản tin" },
-            new object?[] { "Skycic.Veloca Core", "Hợp đồng bảo hiểm thân vỏ", await _db.CarInsurances.CountAsync(ct), "Hợp đồng" },
+            new object?[] { "VinaCore Veloca Core", "Bản tin kỹ thuật đang mở (Published)", bulletins.Count(b => b.Status == "Published"), "Bản tin" },
+            new object?[] { "VinaCore Veloca Core", "Hợp đồng bảo hiểm thân vỏ", await _db.CarInsurances.CountAsync(ct), "Hợp đồng" },
             new object?[] { "Veloca.iDealer", "Tổng hợp đồng mua bán xe (SSE_Contract)", contracts.Count, "Hợp đồng" },
             new object?[] { "Veloca.iDealer", "Tổng giá trị hợp đồng hiệu lực", contracts.Where(c => c.Status != "Cancelled").Sum(c => c.TotalAfterVat), "VNĐ" },
             new object?[] { "Veloca.iDealer", "Tổng số lượng nhập kho QR/Serial", inventory.Sum(i => i.Qty), "Đơn vị" },
@@ -490,7 +490,7 @@ public sealed class VelocaExportService
             return new VinaPdfDocumentRequest
             {
                 Title = "BÁO CÁO ĐIỀU HÀNH HỆ SINH THÁI MINIVELOCA",
-                Subtitle = "Hợp nhất Skycic.Veloca Core • Veloca.iDealer • VelocaPortal CRM",
+                Subtitle = "Hợp nhất VinaCore Veloca Core • Veloca.iDealer • VelocaPortal CRM",
                 SystemName = "MiniVeloca Enterprise",
                 DocumentCode = $"BI-{DateTime.UtcNow.AddHours(7):yyyyMMdd}",
                 Landscape = true,

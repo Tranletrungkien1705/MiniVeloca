@@ -2,7 +2,7 @@
 
 MiniVeloca hợp nhất ba hệ thống nghiệp vụ ô tô trên kiến trúc hiện đại **.NET 10 + React 19.3.1 (Vite 8.4.1)**:
 
-1. **Skycic.Veloca Core**: Bản tin kỹ thuật & chiến dịch VIN (`Btl_Bulletin`, `Btl_Bulletin_VIN`, `Btl_BulletinPart`), Bảo hiểm & tái tục (`Car_CarInsurance`), Bảo hành (`Car_GuaranteeDtl`), Chiết khấu đại lý (`MapDealerDiscount`), Job đồng bộ giá (`JobCapNhatGiaHangHoa`), và Khởi tạo mạng lưới đại lý (`ToolGenNetWork`).
+1. **VinaCore Veloca Core**: Bản tin kỹ thuật & chiến dịch VIN (`Btl_Bulletin`, `Btl_Bulletin_VIN`, `Btl_BulletinPart`), Bảo hiểm & tái tục (`Car_CarInsurance`), Bảo hành (`Car_GuaranteeDtl`), Chiết khấu đại lý (`MapDealerDiscount`), Job đồng bộ giá (`JobCapNhatGiaHangHoa`), và Khởi tạo mạng lưới đại lý (`ToolGenNetWork`).
 2. **Veloca.iDealer Operations**: Hợp đồng mua bán (`SSE_Contract`), Hóa đơn bán hàng (`SSE_Invoice`), Biên bản Bàn giao xe (`Frm_MinutesHandoverCar` + PDF), Cam kết Mượn xe (`Frm_CommitmentBorrowCar` + PDF), Biên bản Hủy hợp đồng (`Frm_CancellationContract` + PDF), và Nhập kho QR / Lot / Serial (`InvF_InventoryIn`).
 3. **VelocaPortal CRM & Licensing**: Gói bản quyền & Thuê bao (`Inos_Package`, `Inos_LicOrder`, `Inos_LicSubscriptions`), Chiến dịch đa kênh (`Cpn_Campaign`), Nhật ký tổng đài (`Call_Call`), eTicket SLA (`ET_Ticket`), và Email Batch (`Email_BatchSendEmail`).
 

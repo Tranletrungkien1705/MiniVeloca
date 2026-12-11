@@ -188,7 +188,7 @@ export const MODULE_SCHEMAS = {
   bulletins: {
     stageId: 'b1',
     title: 'Quản lý Bản tin Kỹ thuật & Chiến dịch VIN',
-    subtitle: 'Skycic.Veloca Core • Btl_Bulletin, Btl_Bulletin_VIN, Btl_BulletinPart',
+    subtitle: 'VinaCore Veloca Core • Btl_Bulletin, Btl_Bulletin_VIN, Btl_BulletinPart',
     endpoint: '/api/skycic/bulletins',
     exportModule: 'bulletins',
     filterField: 'status',
@@ -226,7 +226,7 @@ export const MODULE_SCHEMAS = {
   insurances: {
     stageId: 'b7',
     title: 'Theo dõi Bảo hiểm Xe & Tái tục',
-    subtitle: 'Skycic.Veloca Core • Đồng bộ hợp đồng PVI, Bảo Việt, PTI, BIC, MIC',
+    subtitle: 'VinaCore Veloca Core • Đồng bộ hợp đồng PVI, Bảo Việt, PTI, BIC, MIC',
     endpoint: '/api/skycic/insurances',
     exportModule: 'insurances',
     filterField: 'renewalStatus',
@@ -273,7 +273,7 @@ export const MODULE_SCHEMAS = {
   guarantees: {
     stageId: 'b6',
     title: 'Hồ sơ Bảo hành Xe',
-    subtitle: 'Skycic.Veloca Core • Tiếp nhận, thẩm định và quyết toán bảo hành đại lý',
+    subtitle: 'VinaCore Veloca Core • Tiếp nhận, thẩm định và quyết toán bảo hành đại lý',
     endpoint: '/api/skycic/guarantees',
     exportModule: 'guarantees',
     filterField: 'claimStatus',
@@ -312,7 +312,7 @@ export const MODULE_SCHEMAS = {
   discounts: {
     stageId: 'b1',
     title: 'Chính sách Chiết khấu Đại lý',
-    subtitle: 'Skycic.Veloca Core • Cấu hình tỷ lệ & mức thưởng theo đại lý và model xe',
+    subtitle: 'VinaCore Veloca Core • Cấu hình tỷ lệ & mức thưởng theo đại lý và model xe',
     endpoint: '/api/skycic/discounts',
     exportModule: 'discounts',
     filterField: 'discountType',
@@ -352,7 +352,7 @@ export const MODULE_SCHEMAS = {
   'price-sync': {
     stageId: 'b8',
     title: 'Job Cập nhật Giá Hàng hóa',
-    subtitle: 'Skycic.Veloca Core • Tính toán lại giá giao đại lý từ Mst_PrdPrice & MapDealerDiscount',
+    subtitle: 'VinaCore Veloca Core • Tính toán lại giá giao đại lý từ Mst_PrdPrice & MapDealerDiscount',
     endpoint: '/api/skycic/price-sync/logs',
     exportModule: 'price-sync',
     filterField: 'status',
@@ -382,7 +382,7 @@ export const MODULE_SCHEMAS = {
   networks: {
     stageId: 'b1',
     title: 'Khởi tạo Mạng lưới Tenant',
-    subtitle: 'Skycic.Veloca Core • Provisioning OrgID, DbShard và thuê bao mặc định cho đại lý mới',
+    subtitle: 'VinaCore Veloca Core • Provisioning OrgID, DbShard và thuê bao mặc định cho đại lý mới',
     endpoint: '/api/skycic/networks',
     exportModule: 'networks',
     filterField: 'status',
