@@ -194,7 +194,7 @@ public sealed class AuthController : ControllerBase
         }
 
         // 2. Fallback to MiniSSO OIDC ROPC if external SSO_AUTHORITY is configured & reachable
-        var ssoAuthority = (Environment.GetEnvironmentVariable("SSO_AUTHORITY") ?? "https://minisso.onrender.com").TrimEnd('/');
+        var ssoAuthority = (Environment.GetEnvironmentVariable("SSO_AUTHORITY") ?? "https://minisso-pw2f.onrender.com").TrimEnd('/');
         var ssoClientSecret = Environment.GetEnvironmentVariable("SSO_CLIENT_SECRET") ?? "service-secret-demo";
         try
         {

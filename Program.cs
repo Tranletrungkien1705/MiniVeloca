@@ -49,7 +49,7 @@ builder.Services.AddScoped<VelocaOperationsService>();
 builder.Services.AddScoped<VelocaExportService>();
 builder.Services.AddHttpClient();
 
-var ssoAuthority = (Environment.GetEnvironmentVariable("SSO_AUTHORITY") ?? "https://minisso.onrender.com").TrimEnd('/');
+var ssoAuthority = (Environment.GetEnvironmentVariable("SSO_AUTHORITY") ?? "https://minisso-pw2f.onrender.com").TrimEnd('/');
 
 static string? ExtractBearerOrCookieToken(HttpContext ctx)
 {

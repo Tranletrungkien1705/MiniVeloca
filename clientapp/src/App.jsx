@@ -19,10 +19,10 @@ const DEFAULT_SESSION = {
   email: null,
   tenant: null,
   roles: [],
-  ssoAuthority: 'https://minisso.onrender.com',
+  ssoAuthority: 'https://minisso-pw2f.onrender.com',
   ssoLoginUrl: '/api/auth/sso/login',
-  ssoRegisterUrl: 'https://minisso.onrender.com/register',
-  ssoPortalUrl: 'https://minisso.onrender.com/portal'
+  ssoRegisterUrl: 'https://minisso-pw2f.onrender.com/register',
+  ssoPortalUrl: 'https://minisso-pw2f.onrender.com/portal'
 };
 
 function AppInner() {
@@ -256,7 +256,7 @@ function AppInner() {
             Đăng nhập tập trung qua MiniSSO
           </button>
           <a
-            href={session?.ssoRegisterUrl || 'https://minisso.onrender.com/register'}
+            href={session?.ssoRegisterUrl || 'https://minisso-pw2f.onrender.com/register'}
             target="_blank"
             rel="noopener noreferrer"
             style={{ color: '#1d4ed8', fontWeight: 600, fontSize: '13.5px' }}
@@ -286,7 +286,7 @@ function AppInner() {
           <div className="mv-sidebar-footer">
             <div>Nền tảng VinaCore .NET 10</div>
             <a
-              href={session?.ssoPortalUrl || 'https://minisso.onrender.com/portal'}
+              href={session?.ssoPortalUrl || 'https://minisso-pw2f.onrender.com/portal'}
               target="_blank"
               rel="noopener noreferrer"
               style={{ color: '#93c5fd', textDecoration: 'none', fontWeight: 600 }}

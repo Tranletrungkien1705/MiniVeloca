@@ -93,9 +93,9 @@ export function AuthConsentPanel({
     [registerScreenExport, exportRows]
   );
 
-  const ssoRegisterUrl = session?.ssoRegisterUrl || 'https://minisso.onrender.com/register';
-  const ssoPortalUrl = session?.ssoPortalUrl || 'https://minisso.onrender.com/portal';
-  const ssoAuthority = session?.ssoAuthority || 'https://minisso.onrender.com';
+  const ssoRegisterUrl = session?.ssoRegisterUrl || 'https://minisso-pw2f.onrender.com/register';
+  const ssoPortalUrl = session?.ssoPortalUrl || 'https://minisso-pw2f.onrender.com/portal';
+  const ssoAuthority = session?.ssoAuthority || 'https://minisso-pw2f.onrender.com';
 
   const handleLogin = async (e) => {
     e.preventDefault();
