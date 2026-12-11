@@ -406,7 +406,7 @@ export function AuthConsentPanel({
                 rel="noopener noreferrer"
                 className="vc-btn mv-btn-sm vc-btn-xml"
               >
-                Đăng ký tài khoản mới (MiniSSO) →
+                Đăng ký tài khoản mới →
               </a>
             </div>
 

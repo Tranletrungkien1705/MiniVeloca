@@ -187,7 +187,7 @@ export const STATUS_BADGE = (val, label) => ({ className: statusColor(val), text
 export const MODULE_SCHEMAS = {
   bulletins: {
     stageId: 'b1',
-    title: 'Quản lý Bản tin Kỹ thuật & Chiến dịch VIN (Btl_Bulletin)',
+    title: 'Quản lý Bản tin Kỹ thuật & Chiến dịch VIN',
     subtitle: 'Skycic.Veloca Core • Btl_Bulletin, Btl_Bulletin_VIN, Btl_BulletinPart',
     endpoint: '/api/skycic/bulletins',
     exportModule: 'bulletins',
@@ -225,7 +225,7 @@ export const MODULE_SCHEMAS = {
 
   insurances: {
     stageId: 'b7',
-    title: 'Theo dõi Bảo hiểm Xe & Tái tục (Car_CarInsurance)',
+    title: 'Theo dõi Bảo hiểm Xe & Tái tục',
     subtitle: 'Skycic.Veloca Core • Đồng bộ hợp đồng PVI, Bảo Việt, PTI, BIC, MIC',
     endpoint: '/api/skycic/insurances',
     exportModule: 'insurances',
@@ -272,7 +272,7 @@ export const MODULE_SCHEMAS = {
 
   guarantees: {
     stageId: 'b6',
-    title: 'Hồ sơ Bảo hành Xe (Car_GuaranteeDtl)',
+    title: 'Hồ sơ Bảo hành Xe',
     subtitle: 'Skycic.Veloca Core • Tiếp nhận, thẩm định và quyết toán bảo hành đại lý',
     endpoint: '/api/skycic/guarantees',
     exportModule: 'guarantees',
@@ -311,7 +311,7 @@ export const MODULE_SCHEMAS = {
 
   discounts: {
     stageId: 'b1',
-    title: 'Chính sách Chiết khấu Đại lý (MapDealerDiscount)',
+    title: 'Chính sách Chiết khấu Đại lý',
     subtitle: 'Skycic.Veloca Core • Cấu hình tỷ lệ & mức thưởng theo đại lý và model xe',
     endpoint: '/api/skycic/discounts',
     exportModule: 'discounts',
@@ -351,7 +351,7 @@ export const MODULE_SCHEMAS = {
 
   'price-sync': {
     stageId: 'b8',
-    title: 'Job Cập nhật Giá Hàng hóa (JobCapNhatGiaHangHoa)',
+    title: 'Job Cập nhật Giá Hàng hóa',
     subtitle: 'Skycic.Veloca Core • Tính toán lại giá giao đại lý từ Mst_PrdPrice & MapDealerDiscount',
     endpoint: '/api/skycic/price-sync/logs',
     exportModule: 'price-sync',
@@ -381,7 +381,7 @@ export const MODULE_SCHEMAS = {
 
   networks: {
     stageId: 'b1',
-    title: 'Khởi tạo Mạng lưới Tenant (ToolGenNetWork)',
+    title: 'Khởi tạo Mạng lưới Tenant',
     subtitle: 'Skycic.Veloca Core • Provisioning OrgID, DbShard và thuê bao mặc định cho đại lý mới',
     endpoint: '/api/skycic/networks',
     exportModule: 'networks',
@@ -419,7 +419,7 @@ export const MODULE_SCHEMAS = {
 
   contracts: {
     stageId: 'b3',
-    title: 'Hợp đồng Mua bán Xe Đại lý (SSE_Contract)',
+    title: 'Hợp đồng Mua bán Xe Đại lý',
     subtitle: 'Veloca.iDealer • Theo dõi cọc, giá trị sau VAT, khuyến mại và trạng thái giao xe',
     endpoint: '/api/idealer/contracts',
     exportModule: 'contracts',
@@ -437,7 +437,7 @@ export const MODULE_SCHEMAS = {
     canEdit: true,
     canDelete: true,
     columns: [
-      { key: 'contractNo', header: 'Số HĐ (ma_hd)', nowrap: true },
+      { key: 'contractNo', header: 'Số HĐ', nowrap: true },
       { key: 'contractDate', header: 'Ngày ký', nowrap: true },
       { key: 'dealerCode', header: 'Đại lý', nowrap: true },
       { key: 'customerName', header: 'Khách hàng' },
@@ -466,7 +466,7 @@ export const MODULE_SCHEMAS = {
 
   invoices: {
     stageId: 'b3',
-    title: 'Hóa đơn Bán hàng iDealer (SSE_Invoice)',
+    title: 'Hóa đơn Bán hàng iDealer',
     subtitle: 'Veloca.iDealer • Đối soát tiền hàng, thuế GTGT và trạng thái thanh toán hóa đơn',
     endpoint: '/api/idealer/invoices',
     exportModule: 'invoices',
@@ -507,7 +507,7 @@ export const MODULE_SCHEMAS = {
 
   handovers: {
     stageId: 'b6',
-    title: 'Biên bản Bàn giao Xe (Frm_MinutesHandoverCar)',
+    title: 'Biên bản Bàn giao Xe',
     subtitle: 'Veloca.iDealer • Kiểm tra PDI 11 hạng mục & In PDF Biên bản bàn giao xe Unicode',
     endpoint: '/api/idealer/handovers',
     exportModule: 'handovers',
@@ -552,7 +552,7 @@ export const MODULE_SCHEMAS = {
 
   borrows: {
     stageId: 'b4',
-    title: 'Cam kết Mượn Xe (Frm_CommitmentBorrowCar)',
+    title: 'Cam kết Mượn Xe',
     subtitle: 'Veloca.iDealer • Quản lý xe mượn đi đăng ký / chờ giải ngân ngân hàng & In PDF',
     endpoint: '/api/idealer/borrows',
     exportModule: 'borrows',
@@ -600,7 +600,7 @@ export const MODULE_SCHEMAS = {
 
   cancellations: {
     stageId: 'b4',
-    title: 'Biên bản Hủy Hợp đồng (Frm_CancellationContract)',
+    title: 'Biên bản Hủy Hợp đồng',
     subtitle: 'Veloca.iDealer • Thanh lý hợp đồng, đối soát hoàn tiền cọc ngân hàng & In PDF',
     endpoint: '/api/idealer/cancellations',
     exportModule: 'cancellations',
@@ -646,7 +646,7 @@ export const MODULE_SCHEMAS = {
 
   inventory: {
     stageId: 'b5',
-    title: 'Nhập kho QR / Lot / Serial (InvF_InventoryIn)',
+    title: 'Nhập kho QR / Lot / Serial',
     subtitle: 'Veloca.iDealer • Truy xuất mã QR xác thực, Box/Thùng, Lô & Serial/VIN nhập kho',
     endpoint: '/api/idealer/inventory',
     exportModule: 'inventory',
@@ -690,7 +690,7 @@ export const MODULE_SCHEMAS = {
 
   packages: {
     stageId: 'b7',
-    title: 'Danh mục Gói License Portal (Inos_Package)',
+    title: 'Danh mục Gói License Portal',
     subtitle: 'VelocaPortal • Cấu hình gói bản quyền Dealer / CRM / Enterprise Suite',
     endpoint: '/api/portal/packages',
     exportModule: 'packages',
@@ -769,7 +769,7 @@ export const MODULE_SCHEMAS = {
 
   campaigns: {
     stageId: 'b2',
-    title: 'Chiến dịch Chăm sóc Đa kênh (Cpn_Campaign)',
+    title: 'Chiến dịch Chăm sóc Đa kênh',
     subtitle: 'VelocaPortal CRM • Điều phối Agent gọi nhắc bảo dưỡng, tái tục bảo hiểm & triệu hồi',
     endpoint: '/api/portal/campaigns',
     exportModule: 'campaigns',
@@ -808,7 +808,7 @@ export const MODULE_SCHEMAS = {
 
   calls: {
     stageId: 'b2',
-    title: 'Nhật ký Tổng đài Omnichannel (Call_Call)',
+    title: 'Nhật ký Tổng đài Omnichannel',
     subtitle: 'VelocaPortal CRM • Ghi nhận cuộc gọi Inbound/Outbound theo chiến dịch',
     endpoint: '/api/portal/calls',
     exportModule: 'calls',
@@ -846,7 +846,7 @@ export const MODULE_SCHEMAS = {
 
   tickets: {
     stageId: 'b6',
-    title: 'Trung tâm Hỗ trợ eTicket & SLA (ET_Ticket)',
+    title: 'Trung tâm Hỗ trợ eTicket & SLA',
     subtitle: 'VelocaPortal CRM • Tiếp nhận yêu cầu đa kênh, theo dõi SLA và cảnh báo quá hạn',
     endpoint: '/api/portal/tickets',
     exportModule: 'tickets',
@@ -888,7 +888,7 @@ export const MODULE_SCHEMAS = {
 
   emails: {
     stageId: 'b2',
-    title: 'Chiến dịch Email Hàng loạt (Email_BatchSendEmail)',
+    title: 'Chiến dịch Email Hàng loạt',
     subtitle: 'VelocaPortal CRM • Gửi thông báo bảo dưỡng, tái tục và bảng giá đại lý',
     endpoint: '/api/portal/emails',
     exportModule: 'emails',
@@ -921,7 +921,7 @@ export const MODULE_SCHEMAS = {
 
   dealers: {
     stageId: 'b1',
-    title: 'Danh mục Đại lý Toàn quốc (Mst_Dealer)',
+    title: 'Danh mục Đại lý Toàn quốc',
     subtitle: 'Master Data Hub • Quản lý đại lý 3S/2S/1S, mã số thuế và đại diện pháp luật',
     endpoint: '/api/master/dealers',
     exportModule: 'dealers',
@@ -963,7 +963,7 @@ export const MODULE_SCHEMAS = {
 
   customers: {
     stageId: 'b2',
-    title: 'Danh mục Khách hàng (Mst_Customer)',
+    title: 'Danh mục Khách hàng',
     subtitle: 'Master Data Hub • Cá nhân, Doanh nghiệp vận tải và Đối tác Bảo hiểm',
     endpoint: '/api/master/customers',
     exportModule: 'customers',
@@ -1040,7 +1040,7 @@ export const MODULE_SCHEMAS = {
 
   prices: {
     stageId: 'b3',
-    title: 'Bảng giá Xe & Phụ tùng (Mst_PrdPrice)',
+    title: 'Bảng giá Xe & Phụ tùng',
     subtitle: 'Master Data Hub • Quản trị giá bán buôn đại lý và giá bán lẻ toàn quốc',
     endpoint: '/api/master/prices',
     exportModule: 'prices',
@@ -1080,7 +1080,7 @@ export const MODULE_SCHEMAS = {
 
   catalogs: {
     stageId: 'b1',
-    title: 'Ngân hàng, Khu vực & Kỹ thuật viên (Mst_Catalog)',
+    title: 'Ngân hàng, Khu vực & Kỹ thuật viên',
     subtitle: 'Master Data Hub • Đối tác giải ngân trả góp, Phân vùng kinh doanh & Đội ngũ KTV 3S',
     endpoint: '/api/master/catalogs',
     exportModule: 'catalogs',
@@ -1118,7 +1118,7 @@ export const MODULE_SCHEMAS = {
 
   columns: {
     stageId: 'b5',
-    title: 'Cấu hình Cột động Hệ thống (Mst_ColumnConfig)',
+    title: 'Cấu hình Cột động Hệ thống',
     subtitle: 'Master Data Hub • Tùy biến hiển thị cột nghiệp vụ cho toàn bộ bảng dữ liệu Veloca',
     endpoint: '/api/master/columns',
     exportModule: 'columns',
