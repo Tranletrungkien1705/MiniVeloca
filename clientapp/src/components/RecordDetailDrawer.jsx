@@ -56,6 +56,15 @@ export function RecordDetailDrawer({
                 display = <span className={b.className}>{b.text}</span>;
               } else if (col.format && raw !== null && raw !== undefined && raw !== '') {
                 display = col.format(raw);
+              } else if (typeof raw === 'string' && ((raw.startsWith('{') && raw.endsWith('}')) || (raw.startsWith('[') && raw.endsWith(']')))) {
+                try {
+                  const parsed = JSON.parse(raw);
+                  if (Array.isArray(parsed)) {
+                    display = `${parsed.length} mục đã cấu hình`;
+                  } else if (parsed && typeof parsed === 'object') {
+                    display = Object.entries(parsed).map(([k, v]) => `${k}: ${v ? 'Đạt' : 'Chưa'}`).join(' · ');
+                  }
+                } catch {}
               }
               return (
                 <div key={col.key} className="mv-detail-item">

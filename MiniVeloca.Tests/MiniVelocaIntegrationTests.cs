@@ -436,19 +436,22 @@ public sealed class MiniVelocaIntegrationTests : IClassFixture<VelocaWebFactory>
     {
         using var guestClient = CreateClientWithCleanCookies();
 
-        // Guest can execute ReadOnly tool
-        var readResp = await guestClient.PostAsJsonAsync("/api/v1/copilot/chat", new { message = "Tra cứu bản tin kỹ thuật ECU" });
+        // Unauthenticated Guest is rejected with 401 Unauthorized by VinaCopilot auth-guard
+        var guestRead = await guestClient.PostAsJsonAsync("/api/v1/copilot/chat", new { message = "Tra cứu bản tin kỹ thuật ECU" });
+        Assert.Equal(HttpStatusCode.Unauthorized, guestRead.StatusCode);
+
+        var guestBlock = await guestClient.PostAsJsonAsync("/api/v1/copilot/chat", new { message = "Lập biên bản bàn giao xe cho anh Hùng 0903123456" });
+        Assert.Equal(HttpStatusCode.Unauthorized, guestBlock.StatusCode);
+
+        // Authenticated Sales CAN execute ReadOnly tool, CANNOT execute Admin/Accountant Price Sync tool -> 403 BlockedByRbac
+        using var salesClient = CreateClientWithCleanCookies();
+        await LoginAsAsync(salesClient, "sales@veloca.vn");
+
+        var readResp = await salesClient.PostAsJsonAsync("/api/v1/copilot/chat", new { message = "Tra cứu bản tin kỹ thuật ECU" });
         Assert.Equal(HttpStatusCode.OK, readResp.StatusCode);
         using var readDoc = JsonDocument.Parse(await readResp.Content.ReadAsStringAsync());
         Assert.Equal("search_bulletins", readDoc.RootElement.GetProperty("toolExecuted").GetString());
 
-        // Guest CANNOT execute Mutating tool -> 403 BlockedByRbac
-        var guestBlock = await guestClient.PostAsJsonAsync("/api/v1/copilot/chat", new { message = "Lập biên bản bàn giao xe cho anh Hùng 0903123456" });
-        Assert.Equal(HttpStatusCode.Forbidden, guestBlock.StatusCode);
-
-        // Sales CANNOT execute Admin/Accountant Price Sync tool -> 403 BlockedByRbac
-        using var salesClient = CreateClientWithCleanCookies();
-        await LoginAsAsync(salesClient, "sales@veloca.vn");
         var salesBlock = await salesClient.PostAsJsonAsync("/api/v1/copilot/chat", new { message = "Chạy job cập nhật giá hàng hóa" });
         Assert.Equal(HttpStatusCode.Forbidden, salesBlock.StatusCode);
         using var blockDoc = JsonDocument.Parse(await salesBlock.Content.ReadAsStringAsync());

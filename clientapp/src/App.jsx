@@ -3,7 +3,26 @@ import { apiGet, apiPost } from './api.js';
 import { AuthConsentPanel } from './components/AuthConsentModal.jsx';
 import { DashboardView } from './components/DashboardView.jsx';
 import { EntityWorkspace } from './components/EntityWorkspace.jsx';
+import {
+  BulletinDetailPage,
+  ContractDetailPage,
+  GuaranteeDetailPage,
+  HandoverDetailPage
+} from './components/VelocaDetailPages.jsx';
 import { SIDEBAR_GROUPS } from './config/moduleSchemas.js';
+
+function parseVelocaDetailPath(pathname) {
+  const p = pathname || '/';
+  const cMatch = p.match(/^\/contracts\/([^/]+)\/?$/i);
+  if (cMatch) return { kind: 'contracts', param: decodeURIComponent(cMatch[1]), moduleKey: 'contracts', label: `Hợp đồng ${decodeURIComponent(cMatch[1])}` };
+  const hMatch = p.match(/^\/handovers\/([^/]+)\/?$/i);
+  if (hMatch) return { kind: 'handovers', param: decodeURIComponent(hMatch[1]), moduleKey: 'handovers', label: `Biên bản Bàn giao ${decodeURIComponent(hMatch[1])}` };
+  const bMatch = p.match(/^\/bulletins\/([^/]+)\/?$/i);
+  if (bMatch) return { kind: 'bulletins', param: decodeURIComponent(bMatch[1]), moduleKey: 'bulletins', label: `Bản tin ${decodeURIComponent(bMatch[1])}` };
+  const gMatch = p.match(/^\/guarantees\/([^/]+)\/?$/i);
+  if (gMatch) return { kind: 'guarantees', param: decodeURIComponent(gMatch[1]), moduleKey: 'guarantees', label: `Bảo hành ${decodeURIComponent(gMatch[1])}` };
+  return null;
+}
 import {
   VinaAppSwitcherButton,
   VinaNotifBell,
@@ -88,7 +107,9 @@ const DEFAULT_SESSION = {
 };
 
 function AppInner() {
-  const [activeKey, setActiveKey] = useState('dashboard');
+  const initialDetail = useMemo(() => parseVelocaDetailPath(window.location.pathname), []);
+  const [activeKey, setActiveKey] = useState(initialDetail?.moduleKey || 'dashboard');
+  const [detailView, setDetailView] = useState(initialDetail);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [navSearch, setNavSearch] = useState('');
@@ -122,7 +143,17 @@ function AppInner() {
   // Clear previous screen's export config whenever active screen changes
   useEffect(() => {
     setExportConfig(null);
-  }, [activeKey, setExportConfig]);
+  }, [activeKey, detailView, setExportConfig]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      const next = parseVelocaDetailPath(window.location.pathname);
+      setDetailView(next);
+      if (next?.moduleKey) setActiveKey(next.moduleKey);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   // Handle ?sso_error=... cleanly on OAuth2 callback failure
   useEffect(() => {
@@ -240,12 +271,16 @@ function AppInner() {
   }, [navSearch]);
 
   const currentContext = useMemo(() => {
+    if (detailView) {
+      const parent = SIDEBAR_GROUPS.find(g => g.items.some(i => i.key === detailView.moduleKey));
+      return { group: parent?.group || 'MiniVeloca', label: detailView.label };
+    }
     for (const g of SIDEBAR_GROUPS) {
       const found = g.items.find((i) => i.key === activeKey);
       if (found) return { group: g.group, label: found.label };
     }
     return { group: 'MiniVeloca', label: 'MiniVeloca Enterprise' };
-  }, [activeKey]);
+  }, [activeKey, detailView]);
 
   const handleScreenExport = async (kind) => {
     if (exportBusy) return;
@@ -279,7 +314,27 @@ function AppInner() {
     }
   };
 
+  const navigateDetailPath = useCallback((path) => {
+    const parsed = parseVelocaDetailPath(path);
+    if (!parsed) return;
+    if (window.location.pathname !== path) {
+      window.history.pushState({}, '', path);
+    }
+    setDetailView(parsed);
+    setActiveKey(parsed.moduleKey);
+    setMobileNavOpen(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
   const handleSelectNav = (key) => {
+    if (typeof key === 'string' && key.startsWith('/')) {
+      navigateDetailPath(key);
+      return;
+    }
+    if (window.location.pathname !== '/') {
+      window.history.pushState({}, '', '/');
+    }
+    setDetailView(null);
     setActiveKey(key);
     setMobileNavOpen(false);
   };
@@ -504,11 +559,42 @@ function AppInner() {
               ) : null}
             </div>
           ) : null}
-          {activeKey === 'dashboard' ? (
+          {detailView?.kind === 'contracts' ? (
+            <ContractDetailPage
+              contractNo={detailView.param}
+              onBack={() => handleSelectNav('contracts')}
+              onNavigatePath={navigateDetailPath}
+              onToast={showToast}
+              onAfterMutate={loadDashboard}
+            />
+          ) : detailView?.kind === 'handovers' ? (
+            <HandoverDetailPage
+              handoverNo={detailView.param}
+              onBack={() => handleSelectNav('handovers')}
+              onNavigatePath={navigateDetailPath}
+              onToast={showToast}
+              onAfterMutate={loadDashboard}
+            />
+          ) : detailView?.kind === 'bulletins' ? (
+            <BulletinDetailPage
+              bulletinNo={detailView.param}
+              onBack={() => handleSelectNav('bulletins')}
+              onToast={showToast}
+              onAfterMutate={loadDashboard}
+            />
+          ) : detailView?.kind === 'guarantees' ? (
+            <GuaranteeDetailPage
+              carGrtNo={detailView.param}
+              onBack={() => handleSelectNav('guarantees')}
+              onNavigatePath={navigateDetailPath}
+              onToast={showToast}
+              onAfterMutate={loadDashboard}
+            />
+          ) : activeKey === 'dashboard' ? (
             <DashboardView
               data={dashboardData}
               loading={dashboardLoading}
-              onNavigate={setActiveKey}
+              onNavigate={handleSelectNav}
               onRunPriceSync={handleRunPriceSync}
               runningSync={runningSync}
             />
@@ -537,7 +623,8 @@ function AppInner() {
               refreshNonce={refreshNonce}
               onToast={showToast}
               onAfterMutate={loadDashboard}
-              onNavigate={setActiveKey}
+              onNavigate={handleSelectNav}
+              onOpenDetailPath={navigateDetailPath}
             />
           )}
         </main>

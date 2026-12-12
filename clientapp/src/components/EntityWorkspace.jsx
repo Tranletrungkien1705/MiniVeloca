@@ -16,8 +16,16 @@ function formatExportCell(col, val) {
   return val === null || val === undefined || val === '' ? '—' : String(val);
 }
 
-export function EntityWorkspace({ moduleKey, refreshNonce, onToast, onAfterMutate, onNavigate }) {
+const FULL_PAGE_DETAIL_ROUTES = {
+  contracts: (row) => `/contracts/${encodeURIComponent(row.contractNo || row.id)}`,
+  handovers: (row) => `/handovers/${encodeURIComponent(row.handoverNo || row.id)}`,
+  bulletins: (row) => `/bulletins/${encodeURIComponent(row.bulletinNo || row.id)}`,
+  guarantees: (row) => `/guarantees/${encodeURIComponent(row.carGrtNo || row.id)}`
+};
+
+export function EntityWorkspace({ moduleKey, refreshNonce, onToast, onAfterMutate, onNavigate, onOpenDetailPath }) {
   const schema = MODULE_SCHEMAS[moduleKey];
+  const fullPagePathForRow = FULL_PAGE_DETAIL_ROUTES[moduleKey] || null;
   const [rows, setRows] = useState([]);
   const [displayedRows, setDisplayedRows] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -211,8 +219,19 @@ export function EntityWorkspace({ moduleKey, refreshNonce, onToast, onAfterMutat
       nowrap: true,
       render: (_v, row) => (
         <div className="mv-row-actions">
-          <button type="button" className="vc-btn mv-btn-sm" onClick={() => setDetailRow(row)}>
-            Chi tiết
+          <button
+            type="button"
+            className="vc-btn mv-btn-sm"
+            onClick={(e) => {
+              e.stopPropagation();
+              if (fullPagePathForRow && onOpenDetailPath) {
+                onOpenDetailPath(fullPagePathForRow(row));
+              } else {
+                setDetailRow(row);
+              }
+            }}
+          >
+            {fullPagePathForRow ? 'Mở hồ sơ →' : 'Chi tiết'}
           </button>
           {(schema.rowActions || []).map((act) =>
             act.pdfUrl ? (
@@ -255,7 +274,7 @@ export function EntityWorkspace({ moduleKey, refreshNonce, onToast, onAfterMutat
       )
     });
     return cols;
-  }, [schema]);
+  }, [schema, fullPagePathForRow, onOpenDetailPath]);
 
   if (!schema) {
     return <div className="vc-card">Phân hệ không tồn tại.</div>;
@@ -314,14 +333,16 @@ export function EntityWorkspace({ moduleKey, refreshNonce, onToast, onAfterMutat
         </div>
       </div>
 
-      <VinaDataGrid
-        key={moduleKey}
-        columns={gridColumns}
-        rows={filteredRows}
-        defaultPageSize={15}
-        pageSizeOptions={[15, 25, 50]}
-        onFilteredRowsChange={setDisplayedRows}
-        emptyText={loading ? 'Đang tải dữ liệu từ máy chủ...' : 'Chưa có dữ liệu phù hợp.'}
+      <div data-no-row-detail={fullPagePathForRow ? 'true' : undefined}>
+        <VinaDataGrid
+          key={moduleKey}
+          columns={gridColumns}
+          rows={filteredRows}
+          defaultPageSize={15}
+          pageSizeOptions={[15, 25, 50]}
+          onFilteredRowsChange={setDisplayedRows}
+          onRowClick={fullPagePathForRow && onOpenDetailPath ? (row) => onOpenDetailPath(fullPagePathForRow(row)) : undefined}
+          emptyText={loading ? 'Đang tải dữ liệu từ máy chủ...' : 'Chưa có dữ liệu phù hợp.'}
         filterSlot={
           schema.filterOptions?.length ? (
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
@@ -351,7 +372,8 @@ export function EntityWorkspace({ moduleKey, refreshNonce, onToast, onAfterMutat
             {loading ? 'Đang tải...' : '↻ Làm mới'}
           </button>
         }
-      />
+        />
+      </div>
 
       <RecordDetailDrawer
         open={Boolean(detailRow)}
