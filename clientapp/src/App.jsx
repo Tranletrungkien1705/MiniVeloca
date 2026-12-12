@@ -129,7 +129,7 @@ function AppInner() {
     const params = new URLSearchParams(window.location.search);
     if (params.get('sso_error')) {
       params.delete('sso_error');
-      const clean = `${window.location.pathname}${params.toString() ? `?${params}` : ''}`;
+      const clean = `${window.location.pathname}${params.toString() ? `?${params}` : ''}${window.location.hash}`;
       window.history.replaceState({}, '', clean);
     }
   }, []);
@@ -170,16 +170,42 @@ function AppInner() {
   }, [loadSession, loadDashboard]);
 
   const startSsoLogin = useCallback(() => {
-    const returnTo = `${window.location.pathname}${window.location.search}`;
+    const returnTo = `${window.location.pathname}${window.location.search}${window.location.hash}`;
     const base = session?.ssoLoginUrl || '/api/auth/sso/login';
     window.location.assign(`${base}?returnTo=${encodeURIComponent(returnTo)}`);
   }, [session?.ssoLoginUrl]);
 
+  const ssoRetrying = Boolean(
+    ssoError &&
+      (() => {
+        try {
+          return sessionStorage.getItem('vc_sso_retried') !== '1';
+        } catch {
+          return false;
+        }
+      })()
+  );
+
   // Full-page redirect to MiniSSO when unauthenticated
   useEffect(() => {
-    if (session.checked && !session.authenticated && !ssoError) {
-      startSsoLogin();
+    if (session.authenticated) {
+      try { sessionStorage.removeItem('vc_sso_retried'); } catch {}
+      return;
     }
+    if (!session.checked) return;
+    if (!ssoError) {
+      startSsoLogin();
+      return;
+    }
+    try {
+      if (sessionStorage.getItem('vc_sso_retried') !== '1') {
+        const t = setTimeout(() => {
+          try { sessionStorage.setItem('vc_sso_retried', '1'); } catch {}
+          startSsoLogin();
+        }, 1200);
+        return () => clearTimeout(t);
+      }
+    } catch {}
   }, [session.checked, session.authenticated, ssoError, startSsoLogin]);
 
   const handleLogout = useCallback(async () => {
@@ -266,7 +292,7 @@ function AppInner() {
   const searching = navSearch.trim().length > 0;
   const hasExport = Boolean(exportConfig?.onExportExcel || exportConfig?.onExportPdf);
 
-  if (!session.checked || (!session.authenticated && !ssoError)) {
+  if (!session.checked || (!session.authenticated && (!ssoError || ssoRetrying))) {
     return (
       <div
         style={{
@@ -315,16 +341,8 @@ function AppInner() {
             Đăng nhập tập trung MiniSSO chưa hoàn tất ({ssoError}). Vui lòng thử lại.
           </p>
           <button type="button" className="vc-btn vc-btn-primary" onClick={startSsoLogin}>
-            Đăng nhập tập trung qua MiniSSO
+            Đăng nhập qua MiniSSO
           </button>
-          <a
-            href={session?.ssoRegisterUrl || 'https://minisso-pw2f.onrender.com/register'}
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{ color: '#1d4ed8', fontWeight: 600, fontSize: '13.5px' }}
-          >
-            Đăng ký tài khoản mới
-          </a>
         </div>
       </div>
     );
