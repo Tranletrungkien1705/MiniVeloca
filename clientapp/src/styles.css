@@ -795,9 +795,9 @@ body {
   }
 
   .mv-user-pill {
-    flex: 1 1 0;
+    flex: 0 1 auto;
     min-width: 0;
-    max-width: none;
+    max-width: 135px;
   }
 
   .vc-pop {
@@ -828,11 +828,12 @@ body {
     display: none;
   }
 
-  .mv-topbar-right .vc-btn,
-  .mv-user-pill {
+  .vsky-topbar-right .mv-logout-btn,
+  .vsky-topbar-right .mv-user-pill {
     font-size: 12px;
-    padding: 6px 9px;
-    min-height: 40px;
+    padding: 0 9px;
+    height: 34px;
+    min-height: 34px;
   }
 }
 

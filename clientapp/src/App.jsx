@@ -24,54 +24,17 @@ function parseVelocaDetailPath(pathname) {
   return null;
 }
 import {
-  VinaAppSwitcherButton,
+  VinaSkyTopbar,
   VinaNotifBell,
   VinaRowDetailHost,
   VinaLanguageSwitcher,
   VinaCopilotDrawer,
-  VinaMobileDrawer,
   VinaPageExportProvider,
   useVinaPageExportContext
 } from './vinacore-ui/index.js';
 
-const MenuIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <line x1="4" x2="20" y1="12" y2="12" />
-    <line x1="4" x2="20" y1="6" y2="6" />
-    <line x1="4" x2="20" y1="18" y2="18" />
-  </svg>
-);
-
-const PanelLeftCloseIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <rect width="18" height="18" x="3" y="3" rx="2" />
-    <path d="M9 3v18" />
-    <path d="m16 15-3-3 3-3" />
-  </svg>
-);
-
-const PanelLeftOpenIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <rect width="18" height="18" x="3" y="3" rx="2" />
-    <path d="M9 3v18" />
-    <path d="m14 9 3 3-3 3" />
-  </svg>
-);
-
-const ChevronDownIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="m6 9 6 6 6-6" />
-  </svg>
-);
-
-const ChevronRightIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="m9 18 6-6-6-6" />
-  </svg>
-);
-
 const CarBrandIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2" />
     <circle cx="7" cy="17" r="2" />
     <path d="M9 17h6" />
@@ -94,6 +57,23 @@ const LogOutIcon = () => (
   </svg>
 );
 
+const SHORT_GROUP_LABELS = {
+  'Khách hàng & Chăm sóc': 'Khách hàng & CSKH',
+  'Hợp đồng, Giá & Kho xe': 'Hợp đồng & Kho xe',
+  'Bàn giao, Bảo hành & Bảo hiểm': 'Bàn giao & Bảo hành',
+  'Danh mục & Tài khoản': 'Danh mục & Tài khoản'
+};
+
+const TOP_NAV_GROUPS = SIDEBAR_GROUPS.map((grp, idx) => ({
+  id: `mv-grp-${idx}`,
+  label: SHORT_GROUP_LABELS[grp.group] || grp.group,
+  items: grp.items.map((it) => ({
+    id: it.key,
+    label: it.label,
+    badge: it.badge
+  }))
+}));
+
 const DEFAULT_SESSION = {
   authenticated: false,
   name: null,
@@ -110,14 +90,10 @@ function AppInner() {
   const initialDetail = useMemo(() => parseVelocaDetailPath(window.location.pathname), []);
   const [activeKey, setActiveKey] = useState(initialDetail?.moduleKey || 'dashboard');
   const [detailView, setDetailView] = useState(initialDetail);
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [navSearch, setNavSearch] = useState('');
   const [session, setSession] = useState({ ...DEFAULT_SESSION, checked: false });
   const [ssoError, setSsoError] = useState(
     () => new URLSearchParams(window.location.search).get('sso_error') || ''
   );
-  const [openGroups, setOpenGroups] = useState(() => new Set()); // mặc định đóng hết
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authModalTab, setAuthModalTab] = useState('login');
   const [dashboardData, setDashboardData] = useState(null);
@@ -164,15 +140,6 @@ function AppInner() {
       window.history.replaceState({}, '', clean);
     }
   }, []);
-
-  const toggleGroup = (name) => {
-    setOpenGroups((prev) => {
-      const next = new Set(prev);
-      if (next.has(name)) next.delete(name);
-      else next.add(name);
-      return next;
-    });
-  };
 
   const loadSession = useCallback(async () => {
     try {
@@ -259,17 +226,6 @@ function AppInner() {
     }
   }, [showToast]);
 
-  const filteredGroups = useMemo(() => {
-    const q = navSearch.trim().toLowerCase();
-    if (!q) return SIDEBAR_GROUPS;
-    return SIDEBAR_GROUPS.map((grp) => ({
-      ...grp,
-      items: grp.items.filter(
-        (it) => it.label.toLowerCase().includes(q) || grp.group.toLowerCase().includes(q)
-      )
-    })).filter((grp) => grp.items.length > 0);
-  }, [navSearch]);
-
   const currentContext = useMemo(() => {
     if (detailView) {
       const parent = SIDEBAR_GROUPS.find(g => g.items.some(i => i.key === detailView.moduleKey));
@@ -322,7 +278,6 @@ function AppInner() {
     }
     setDetailView(parsed);
     setActiveKey(parsed.moduleKey);
-    setMobileNavOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
@@ -336,7 +291,6 @@ function AppInner() {
     }
     setDetailView(null);
     setActiveKey(key);
-    setMobileNavOpen(false);
   };
 
   const openAuthModal = (tab = 'login') => {
@@ -344,7 +298,6 @@ function AppInner() {
     setAuthModalOpen(true);
   };
 
-  const searching = navSearch.trim().length > 0;
   const hasExport = Boolean(exportConfig?.onExportExcel || exportConfig?.onExportPdf);
 
   if (!session.checked || (!session.authenticated && (!ssoError || ssoRetrying))) {
@@ -404,107 +357,20 @@ function AppInner() {
   }
 
   return (
-    <div className={`vc-shell ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
+    <div className="vsky-shell">
       <VinaRowDetailHost />
-      <VinaMobileDrawer
-        open={mobileNavOpen}
-        onClose={() => setMobileNavOpen(false)}
-        brandTitle={
-          <div className="mv-brand-wrap">
-            <div className="mv-brand-badge">
-              <CarBrandIcon />
-            </div>
-            <div className="mv-brand-block">
-              <span className="mv-brand-name">MiniVeloca</span>
-              <span className="mv-brand-sub">VinaCore · Auto Dealer · Portal</span>
-            </div>
-          </div>
-        }
-        footerSlot={
-          <div className="mv-sidebar-footer">
-            <div>Nền tảng VinaCore .NET 10</div>
-            <a
-              href={session?.ssoPortalUrl || 'https://minisso-pw2f.onrender.com/portal'}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mv-sidebar-portal-link"
-            >
-              ← Cổng Ứng dụng VinaCore
-            </a>
-          </div>
-        }
-      >
-        <div className="mv-sidebar-search">
-          <input
-            type="search"
-            value={navSearch}
-            onChange={(e) => setNavSearch(e.target.value)}
-            placeholder="Lọc nhanh phân hệ..."
-            aria-label="Lọc nhanh danh mục phân hệ"
-          />
-        </div>
-        {filteredGroups.map((grp) => {
-          const isOpen = searching || openGroups.has(grp.group);
-          return (
-            <div key={grp.group} className="mv-sidebar-group">
-              <button
-                type="button"
-                className="mv-sidebar-group-title mv-group-toggle"
-                aria-expanded={isOpen}
-                onClick={() => toggleGroup(grp.group)}
-              >
-                <span className="mv-group-label">{grp.group}</span>
-                <span className="mv-group-chev" aria-hidden="true">
-                  {isOpen ? <ChevronDownIcon /> : <ChevronRightIcon />}
-                </span>
-              </button>
-              {isOpen && grp.items.map((item) => (
-                <button
-                  key={item.key}
-                  type="button"
-                  title={item.label}
-                  className={`vc-nav-item ${activeKey === item.key ? 'active' : ''}`}
-                  onClick={() => handleSelectNav(item.key)}
-                >
-                  <span className="mv-nav-ico" aria-hidden="true">{item.icon}</span>
-                  <span className="mv-nav-label">{item.label}</span>
-                  {item.badge ? <span className="mv-nav-badge">{item.badge}</span> : null}
-                </button>
-              ))}
-            </div>
-          );
-        })}
-      </VinaMobileDrawer>
-
-      <div className="vc-main-wrap">
-        <header className="vc-topbar">
-          <div className="vc-topbar-left">
-            <button
-              type="button"
-              className="vc-hamburger-btn"
-              onClick={() => setMobileNavOpen((prev) => !prev)}
-              aria-label="Mở menu"
-              aria-expanded={mobileNavOpen}
-            >
-              <MenuIcon />
-            </button>
-            <button
-              type="button"
-              className="vc-sidebar-toggle-btn mv-desktop-collapse"
-              onClick={() => setSidebarCollapsed((c) => !c)}
-              aria-label={sidebarCollapsed ? 'Mở rộng menu trái' : 'Thu gọn menu trái'}
-              title={sidebarCollapsed ? 'Mở rộng menu trái' : 'Thu gọn menu trái'}
-            >
-              {sidebarCollapsed ? <PanelLeftOpenIcon /> : <PanelLeftCloseIcon />}
-            </button>
-            <VinaAppSwitcherButton />
-            <div className="mv-topbar-context">
-              <div className="vc-topbar-title">MiniVeloca · {currentContext.label}</div>
-              <div className="mv-topbar-crumb">{currentContext.group}</div>
-            </div>
-          </div>
-
-          <div className="mv-topbar-right vc-topbar-actions">
+      <VinaSkyTopbar
+        brandName="MiniVeloca"
+        brandSub="Auto Dealer"
+        brandMark="MV"
+        brandIcon={<CarBrandIcon />}
+        showAppSwitcher={true}
+        groups={TOP_NAV_GROUPS}
+        activeKey={detailView?.moduleKey || activeKey}
+        onNavigate={(item) => handleSelectNav(item.id)}
+        onBrandClick={() => handleSelectNav('dashboard')}
+        rightSlot={
+          <>
             <VinaNotifBell />
             <VinaLanguageSwitcher />
             <button
@@ -529,106 +395,106 @@ function AppInner() {
               <LogOutIcon />
               <span className="mv-btn-label">Đăng xuất</span>
             </button>
-          </div>
-        </header>
+          </>
+        }
+      />
 
-        <main className="vc-main-content">
-          {hasExport ? (
-            <div className="vc-export-bar mv-page-subbar" role="toolbar" aria-label="Thanh xuất dữ liệu màn hình">
-              {exportConfig?.onExportExcel ? (
-                <button
-                  type="button"
-                  className="vc-btn vc-btn-excel"
-                  disabled={Boolean(exportBusy)}
-                  onClick={() => handleScreenExport('xlsx')}
-                  title={`Xuất Excel (.xlsx) · ${exportConfig?.title || currentContext.label}`}
-                >
-                  <span>{exportBusy === 'xlsx' ? 'Đang xuất...' : 'Xuất Excel (.xlsx)'}</span>
-                </button>
-              ) : null}
-              {exportConfig?.onExportPdf ? (
-                <button
-                  type="button"
-                  className="vc-btn vc-btn-pdf"
-                  disabled={Boolean(exportBusy)}
-                  onClick={() => handleScreenExport('pdf')}
-                  title={`In / Tải PDF · ${exportConfig?.title || currentContext.label}`}
-                >
-                  <span>{exportBusy === 'pdf' ? 'Đang tạo...' : 'In / Tải PDF'}</span>
-                </button>
-              ) : null}
-            </div>
-          ) : null}
-          {detailView?.kind === 'contracts' ? (
-            <ContractDetailPage
-              contractNo={detailView.param}
-              onBack={() => handleSelectNav('contracts')}
-              onNavigatePath={navigateDetailPath}
-              onToast={showToast}
-              onAfterMutate={loadDashboard}
-            />
-          ) : detailView?.kind === 'handovers' ? (
-            <HandoverDetailPage
-              handoverNo={detailView.param}
-              onBack={() => handleSelectNav('handovers')}
-              onNavigatePath={navigateDetailPath}
-              onToast={showToast}
-              onAfterMutate={loadDashboard}
-            />
-          ) : detailView?.kind === 'bulletins' ? (
-            <BulletinDetailPage
-              bulletinNo={detailView.param}
-              onBack={() => handleSelectNav('bulletins')}
-              onToast={showToast}
-              onAfterMutate={loadDashboard}
-            />
-          ) : detailView?.kind === 'guarantees' ? (
-            <GuaranteeDetailPage
-              carGrtNo={detailView.param}
-              onBack={() => handleSelectNav('guarantees')}
-              onNavigatePath={navigateDetailPath}
-              onToast={showToast}
-              onAfterMutate={loadDashboard}
-            />
-          ) : activeKey === 'dashboard' ? (
-            <DashboardView
-              data={dashboardData}
-              loading={dashboardLoading}
-              onNavigate={handleSelectNav}
-              onRunPriceSync={handleRunPriceSync}
-              runningSync={runningSync}
-            />
-          ) : activeKey === 'auth-consent' ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-              <div className="mv-section-header">
-                <div>
-                  <h1 className="mv-section-title">Tài khoản MiniSSO &amp; Quản trị Đồng thuận NĐ 13/2023</h1>
-                  <p className="mv-section-sub">
-                    Đăng nhập tập trung OAuth2/OIDC MiniSSO, Đăng ký (kèm NĐ 13/2023) và xuất bản sao dữ liệu cá nhân
-                  </p>
-                </div>
+      <main className="vsky-main">
+        {hasExport ? (
+          <div className="vc-export-bar mv-page-subbar" role="toolbar" aria-label="Thanh xuất dữ liệu màn hình">
+            {exportConfig?.onExportExcel ? (
+              <button
+                type="button"
+                className="vc-btn vc-btn-excel"
+                disabled={Boolean(exportBusy)}
+                onClick={() => handleScreenExport('xlsx')}
+                title={`Xuất Excel (.xlsx) · ${exportConfig?.title || currentContext.label}`}
+              >
+                <span>{exportBusy === 'xlsx' ? 'Đang xuất...' : 'Xuất Excel (.xlsx)'}</span>
+              </button>
+            ) : null}
+            {exportConfig?.onExportPdf ? (
+              <button
+                type="button"
+                className="vc-btn vc-btn-pdf"
+                disabled={Boolean(exportBusy)}
+                onClick={() => handleScreenExport('pdf')}
+                title={`In / Tải PDF · ${exportConfig?.title || currentContext.label}`}
+              >
+                <span>{exportBusy === 'pdf' ? 'Đang tạo...' : 'In / Tải PDF'}</span>
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+        {detailView?.kind === 'contracts' ? (
+          <ContractDetailPage
+            contractNo={detailView.param}
+            onBack={() => handleSelectNav('contracts')}
+            onNavigatePath={navigateDetailPath}
+            onToast={showToast}
+            onAfterMutate={loadDashboard}
+          />
+        ) : detailView?.kind === 'handovers' ? (
+          <HandoverDetailPage
+            handoverNo={detailView.param}
+            onBack={() => handleSelectNav('handovers')}
+            onNavigatePath={navigateDetailPath}
+            onToast={showToast}
+            onAfterMutate={loadDashboard}
+          />
+        ) : detailView?.kind === 'bulletins' ? (
+          <BulletinDetailPage
+            bulletinNo={detailView.param}
+            onBack={() => handleSelectNav('bulletins')}
+            onToast={showToast}
+            onAfterMutate={loadDashboard}
+          />
+        ) : detailView?.kind === 'guarantees' ? (
+          <GuaranteeDetailPage
+            carGrtNo={detailView.param}
+            onBack={() => handleSelectNav('guarantees')}
+            onNavigatePath={navigateDetailPath}
+            onToast={showToast}
+            onAfterMutate={loadDashboard}
+          />
+        ) : activeKey === 'dashboard' ? (
+          <DashboardView
+            data={dashboardData}
+            loading={dashboardLoading}
+            onNavigate={handleSelectNav}
+            onRunPriceSync={handleRunPriceSync}
+            runningSync={runningSync}
+          />
+        ) : activeKey === 'auth-consent' ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <div className="mv-section-header">
+              <div>
+                <h1 className="mv-section-title">Tài khoản MiniSSO &amp; Quản trị Đồng thuận NĐ 13/2023</h1>
+                <p className="mv-section-sub">
+                  Đăng nhập tập trung OAuth2/OIDC MiniSSO, Đăng ký (kèm NĐ 13/2023) và xuất bản sao dữ liệu cá nhân
+                </p>
               </div>
-              <AuthConsentPanel
-                session={session}
-                registerScreenExport
-                onStartSsoLogin={startSsoLogin}
-                onLogout={handleLogout}
-                onSessionChanged={loadSession}
-                onToast={showToast}
-              />
             </div>
-          ) : (
-            <EntityWorkspace
-              moduleKey={activeKey}
-              refreshNonce={refreshNonce}
+            <AuthConsentPanel
+              session={session}
+              registerScreenExport
+              onStartSsoLogin={startSsoLogin}
+              onLogout={handleLogout}
+              onSessionChanged={loadSession}
               onToast={showToast}
-              onAfterMutate={loadDashboard}
-              onNavigate={handleSelectNav}
-              onOpenDetailPath={navigateDetailPath}
             />
-          )}
-        </main>
-      </div>
+          </div>
+        ) : (
+          <EntityWorkspace
+            moduleKey={activeKey}
+            refreshNonce={refreshNonce}
+            onToast={showToast}
+            onAfterMutate={loadDashboard}
+            onNavigate={handleSelectNav}
+            onOpenDetailPath={navigateDetailPath}
+          />
+        )}
+      </main>
 
       {authModalOpen ? (
         <div
