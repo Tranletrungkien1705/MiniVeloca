@@ -416,7 +416,7 @@ function AppInner() {
             </div>
             <div className="mv-brand-block">
               <span className="mv-brand-name">MiniVeloca</span>
-              <span className="mv-brand-sub">Skycic · iDealer · Portal</span>
+              <span className="mv-brand-sub">VinaCore · Auto Dealer · Portal</span>
             </div>
           </div>
         }
