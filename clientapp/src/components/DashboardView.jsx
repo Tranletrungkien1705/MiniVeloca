@@ -56,7 +56,10 @@ export function DashboardView({ data, loading, onNavigate, onRunPriceSync, runni
         subtitle="VinaCore Veloca Core • Veloca.iDealer • VelocaPortal CRM — Bấm trực tiếp vào bất kỳ bước nào hoặc lọc theo vai trò để mở màn hình thao tác."
         steps={workflowSteps}
         activeStepId="b8"
-        onSelectStep={(step) => step?.defaultKey && onNavigate?.(step.defaultKey)}
+        onSelectStep={(step) => {
+          const target = step?.route || step?.defaultKey;
+          if (target) onNavigate?.(target);
+        }}
       />
 
       <div className="mv-section-header">
