@@ -111,7 +111,10 @@ public sealed class VelocaExportService
             var parsed = JsonSerializer.Deserialize<Dictionary<string, bool>>(item.ChecklistJson);
             if (parsed is not null) checkState = parsed;
         }
-        catch { }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"[MiniVeloca] Handover checklist JSON parse fallback ({ex.GetType().Name})");
+        }
 
         var rows = checklistLabels.Select((c, idx) =>
         {

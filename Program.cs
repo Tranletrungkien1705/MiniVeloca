@@ -85,7 +85,10 @@ builder.Services.AddAuthentication(options =>
                     return "LocalJwt";
                 }
             }
-            catch { }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"[MiniVeloca] JWT scheme selector fallback ({ex.GetType().Name})");
+            }
         }
         return "MiniSsoJwt";
     };

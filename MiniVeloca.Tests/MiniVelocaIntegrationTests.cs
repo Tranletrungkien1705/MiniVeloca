@@ -512,14 +512,21 @@ public sealed class MiniVelocaIntegrationTests : IClassFixture<VelocaWebFactory>
         var ssoLoginResp = await noRedirectClient.GetAsync("/api/auth/sso/login?returnTo=/contracts");
         Assert.Equal(HttpStatusCode.Redirect, ssoLoginResp.StatusCode);
         var location = ssoLoginResp.Headers.Location?.ToString() ?? string.Empty;
-        Assert.Contains("/oauth/authorize", location);
-        Assert.Contains("client_id=vinacore-fleet-sso", location);
-        Assert.Contains("code_challenge_method=S256", location);
+        Assert.Contains("/edge/sso/check", location);
+        Assert.Contains("returnTo=%2Fcontracts", location);
+
+        var signInResp = await noRedirectClient.GetAsync("/sso-signin?checked=1&returnTo=/contracts");
+        Assert.Equal(HttpStatusCode.OK, signInResp.StatusCode);
+        Assert.Equal("text/html", signInResp.Content.Headers.ContentType?.MediaType);
+        var signInHtml = await signInResp.Content.ReadAsStringAsync();
+        Assert.Contains("VinaCore Cloud SSO", signInHtml);
+        Assert.Contains("/api/auth/sso/direct-login", signInHtml);
+        Assert.Contains("\"/contracts\"", signInHtml);
 
         using var client = CreateClientWithCleanCookies();
         var anonSession = await client.GetFromJsonAsync<JsonElement>("/api/auth/session");
         Assert.False(anonSession.GetProperty("authenticated").GetBoolean());
-        Assert.Equal("/api/auth/sso/login", anonSession.GetProperty("ssoLoginUrl").GetString());
+        Assert.Equal("/sso-signin", anonSession.GetProperty("ssoLoginUrl").GetString());
         Assert.False(string.IsNullOrWhiteSpace(anonSession.GetProperty("ssoRegisterUrl").GetString()));
         Assert.False(string.IsNullOrWhiteSpace(anonSession.GetProperty("ssoPortalUrl").GetString()));
 

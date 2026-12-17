@@ -41,7 +41,7 @@ public sealed class PortalController : ControllerBase
     {
         if (string.IsNullOrWhiteSpace(dto.DealerName) || string.IsNullOrWhiteSpace(dto.PackageCode))
             return BadRequest(new { error = "Cần Tên đại lý và Mã gói dịch vụ." });
-        var pkg = await _db.LicensePackages.FirstOrDefaultAsync(p => p.PackageCode == dto.PackageCode, ct);
+        var pkg = await _db.LicensePackages.AsNoTracking().FirstOrDefaultAsync(p => p.PackageCode == dto.PackageCode, ct);
         dto.Id = Guid.NewGuid().ToString("N");
         if (string.IsNullOrWhiteSpace(dto.OrderNo)) dto.OrderNo = $"ORD-LIC-{DateTime.UtcNow.AddHours(7):yyyy}-{Random.Shared.Next(100, 999)}";
         if (pkg is not null)

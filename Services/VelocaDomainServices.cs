@@ -31,6 +31,7 @@ public sealed class VelocaTokenService
         var claims = new List<Claim>
         {
             new("sub", user.Id),
+            new("sid", Guid.NewGuid().ToString("N")),
             new(ClaimTypes.NameIdentifier, user.Id),
             new("email", user.Email),
             new(ClaimTypes.Email, user.Email),
@@ -67,7 +68,7 @@ public sealed class VelocaOperationsService
     {
         var sw = Stopwatch.StartNew();
         var prices = await _db.MstPrdPrices.Where(p => p.FlagActive == "1").ToListAsync(ct);
-        var discounts = await _db.DealerDiscounts.Where(d => d.FlagActive == "1").ToListAsync(ct);
+        var discounts = await _db.DealerDiscounts.AsNoTracking().Where(d => d.FlagActive == "1").ToListAsync(ct);
         var nowIso = DateTimeOffset.UtcNow.ToString("O");
         var updatedCount = 0;
 
@@ -144,6 +145,7 @@ public sealed class VelocaOperationsService
         var customerCount = await _db.MstCustomers.CountAsync(ct);
 
         var recentSync = await _db.PriceSyncJobRuns
+            .AsNoTracking()
             .OrderByDescending(j => j.ExecutedAtUtc)
             .FirstOrDefaultAsync(ct);
 

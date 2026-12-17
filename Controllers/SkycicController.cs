@@ -278,8 +278,8 @@ public sealed class SkycicController : ControllerBase
         _db.NetworkTenants.Add(dto);
 
         // Also provision starter subscription when creating a new tenant via ToolGenNetWork
-        var pkg = await _db.LicensePackages.FirstOrDefaultAsync(p => p.PackageCode == dto.PackageCode, ct)
-            ?? await _db.LicensePackages.FirstOrDefaultAsync(ct);
+        var pkg = await _db.LicensePackages.AsNoTracking().FirstOrDefaultAsync(p => p.PackageCode == dto.PackageCode, ct)
+            ?? await _db.LicensePackages.AsNoTracking().FirstOrDefaultAsync(ct);
         if (pkg is not null)
         {
             _db.LicenseSubscriptions.Add(new LicenseSubscription
