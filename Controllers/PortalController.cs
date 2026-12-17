@@ -18,8 +18,11 @@ public sealed class PortalController : ControllerBase
 
     // --- Packages & Subscriptions (Inos_Package, Inos_LicOrder, Inos_LicSubscriptions) ---
     [HttpGet("packages")]
-    public async Task<IActionResult> GetPackages(CancellationToken ct) =>
-        Ok(await _db.LicensePackages.AsNoTracking().OrderBy(p => p.MonthlyPrice).ToListAsync(ct));
+    public async Task<IActionResult> GetPackages(CancellationToken ct)
+    {
+        var list = await _db.LicensePackages.AsNoTracking().ToListAsync(ct);
+        return Ok(list.OrderBy(p => p.MonthlyPrice).ToList());
+    }
 
     [HttpPost("packages")]
     public async Task<IActionResult> CreatePackage([FromBody] LicensePackage dto, CancellationToken ct)
