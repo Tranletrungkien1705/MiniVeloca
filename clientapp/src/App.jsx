@@ -164,8 +164,11 @@ function AppInner() {
 
   useEffect(() => {
     loadSession();
-    loadDashboard();
-  }, [loadSession, loadDashboard]);
+  }, [loadSession]);
+
+  useEffect(() => {
+    if (session.authenticated) loadDashboard();
+  }, [session.authenticated, loadDashboard]);
 
   const startSsoLogin = useCallback(() => {
     const returnTo = `${window.location.pathname}${window.location.search}${window.location.hash}`;
