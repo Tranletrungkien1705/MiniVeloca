@@ -15,24 +15,28 @@
   ],
   "rewrites": [
     {
+      "source": "/api/auth/:path*",
+      "destination": "https://miniveloca-yyff.onrender.com/api/auth/:path*?vcOrigin=https%3A%2F%2Fvinacore-miniveloca.vercel.app"
+    },
+    {
       "source": "/api/:path*",
       "destination": "https://miniveloca-yyff.onrender.com/api/:path*"
     },
     {
       "source": "/sso-signin",
-      "destination": "https://miniveloca-yyff.onrender.com/sso-signin"
+      "destination": "https://miniveloca-yyff.onrender.com/sso-signin?vcOrigin=https%3A%2F%2Fvinacore-miniveloca.vercel.app"
     },
     {
       "source": "/sso-handoff",
-      "destination": "https://miniveloca-yyff.onrender.com/sso-handoff"
+      "destination": "https://miniveloca-yyff.onrender.com/sso-handoff?vcOrigin=https%3A%2F%2Fvinacore-miniveloca.vercel.app"
     },
     {
       "source": "/auth/:path*",
-      "destination": "https://miniveloca-yyff.onrender.com/auth/:path*"
+      "destination": "https://miniveloca-yyff.onrender.com/auth/:path*?vcOrigin=https%3A%2F%2Fvinacore-miniveloca.vercel.app"
     },
     {
       "source": "/oauth/:path*",
-      "destination": "https://miniveloca-yyff.onrender.com/oauth/:path*"
+      "destination": "https://miniveloca-yyff.onrender.com/oauth/:path*?vcOrigin=https%3A%2F%2Fvinacore-miniveloca.vercel.app"
     },
     {
       "source": "/connect/:path*",
