@@ -36,7 +36,11 @@ public sealed class VelocaWebFactory : WebApplicationFactory<Program>, IAsyncLif
     }
 }
 
-public sealed class MiniVelocaIntegrationTests : IClassFixture<VelocaWebFactory>
+[CollectionDefinition("VelocaWeb")]
+public sealed class VelocaWebCollection : ICollectionFixture<VelocaWebFactory> { }
+
+[Collection("VelocaWeb")]
+public sealed class MiniVelocaIntegrationTests
 {
     private readonly VelocaWebFactory _factory;
 

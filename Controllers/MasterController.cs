@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniVeloca.Data;
@@ -5,6 +6,7 @@ using MiniVeloca.Models;
 
 namespace MiniVeloca.Controllers;
 
+[Authorize]
 [ApiController]
 [Route("api/master")]
 public sealed class MasterController : ControllerBase

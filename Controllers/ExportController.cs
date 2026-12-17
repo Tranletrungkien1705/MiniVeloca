@@ -1,8 +1,10 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MiniVeloca.Services;
 
 namespace MiniVeloca.Controllers;
 
+[Authorize]
 [ApiController]
 [Route("api/export")]
 public sealed class ExportController : ControllerBase

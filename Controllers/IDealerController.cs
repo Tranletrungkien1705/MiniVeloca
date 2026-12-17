@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniVeloca.Data;
@@ -6,6 +7,7 @@ using MiniVeloca.Services;
 
 namespace MiniVeloca.Controllers;
 
+[Authorize]
 [ApiController]
 [Route("api/idealer")]
 public sealed class IDealerController : ControllerBase

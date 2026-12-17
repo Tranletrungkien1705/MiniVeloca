@@ -190,7 +190,11 @@ function AppInner() {
   // Full-page redirect to MiniSSO when unauthenticated
   useEffect(() => {
     if (session.authenticated) {
-      try { sessionStorage.removeItem('vc_sso_retried'); } catch {}
+      try {
+        sessionStorage.removeItem('vc_sso_retried');
+      } catch (err) {
+        console.debug('[SSO] sessionStorage removeItem skipped:', err?.message || err);
+      }
       return;
     }
     if (!session.checked) return;
@@ -201,12 +205,18 @@ function AppInner() {
     try {
       if (sessionStorage.getItem('vc_sso_retried') !== '1') {
         const t = setTimeout(() => {
-          try { sessionStorage.setItem('vc_sso_retried', '1'); } catch {}
+          try {
+            sessionStorage.setItem('vc_sso_retried', '1');
+          } catch (err) {
+            console.debug('[SSO] sessionStorage setItem skipped:', err?.message || err);
+          }
           startSsoLogin();
         }, 1200);
         return () => clearTimeout(t);
       }
-    } catch {}
+    } catch (err) {
+      console.debug('[SSO] sessionStorage unavailable:', err?.message || err);
+    }
   }, [session.checked, session.authenticated, ssoError, startSsoLogin]);
 
   const handleLogout = useCallback(async () => {
@@ -214,7 +224,9 @@ function AppInner() {
     try {
       const res = await apiPost('/api/auth/logout', {});
       ssoLogoutUrl = res?.ssoLogoutUrl || null;
-    } catch {}
+    } catch (err) {
+      console.warn('[Auth] Logout warning:', err?.message || err);
+    }
     setSession((prev) => ({
       ...prev,
       authenticated: false,

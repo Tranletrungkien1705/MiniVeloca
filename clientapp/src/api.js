@@ -62,7 +62,9 @@ export async function downloadExport(url, fallbackName, opts = {}) {
     try {
       const j = JSON.parse(errTxt);
       if (j?.error || j?.message) msg = j.error || j.message;
-    } catch {}
+    } catch (parseErr) {
+      console.debug('[Export] Non-JSON error response:', parseErr?.message || parseErr);
+    }
     throw new Error(msg);
   }
   const blob = await res.blob();

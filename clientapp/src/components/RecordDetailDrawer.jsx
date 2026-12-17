@@ -64,7 +64,9 @@ export function RecordDetailDrawer({
                   } else if (parsed && typeof parsed === 'object') {
                     display = Object.entries(parsed).map(([k, v]) => `${k}: ${v ? 'Đạt' : 'Chưa'}`).join(' · ');
                   }
-                } catch {}
+                } catch (parseErr) {
+                  console.debug('[DetailDrawer] Non-JSON field value:', parseErr?.message || parseErr);
+                }
               }
               return (
                 <div key={col.key} className="mv-detail-item">
