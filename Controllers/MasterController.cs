@@ -178,7 +178,9 @@ public sealed class MasterController : ControllerBase
     {
         var entity = await _db.MstPrdPrices.FirstOrDefaultAsync(p => p.Id == id, ct);
         if (entity is null) return NotFound();
+        if (!string.IsNullOrWhiteSpace(dto.PrdPriceCode)) entity.PrdPriceCode = dto.PrdPriceCode;
         entity.PrdPriceName = dto.PrdPriceName;
+        if (!string.IsNullOrWhiteSpace(dto.ProductCode)) entity.ProductCode = dto.ProductCode;
         entity.ProductName = dto.ProductName;
         entity.DealerPrice = dto.DealerPrice;
         entity.RetailPrice = dto.RetailPrice;

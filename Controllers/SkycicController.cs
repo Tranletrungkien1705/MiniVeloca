@@ -114,7 +114,7 @@ public sealed class SkycicController : ControllerBase
             return BadRequest(new { error = "Cần Biển số hoặc Số khung VIN." });
         dto.Id = Guid.NewGuid().ToString("N");
         if (string.IsNullOrWhiteSpace(dto.InsContractNo)) dto.InsContractNo = $"BH-{DateTime.UtcNow.AddHours(7):yyyyMMdd}-{Random.Shared.Next(100, 999)}";
-        if (string.IsNullOrWhiteSpace(dto.PlateNoSys)) dto.PlateNoSys = dto.PlateNo.Replace("-", "").Replace(".", "");
+        if (string.IsNullOrWhiteSpace(dto.PlateNoSys)) dto.PlateNoSys = (dto.PlateNo ?? string.Empty).Replace("-", "").Replace(".", "");
         _db.CarInsurances.Add(dto);
         await _db.SaveChangesAsync(ct);
         return Ok(dto);

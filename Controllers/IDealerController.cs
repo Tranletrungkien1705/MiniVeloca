@@ -50,6 +50,7 @@ public sealed class IDealerController : ControllerBase
     {
         var entity = await _db.DealerContracts.FirstOrDefaultAsync(c => c.Id == id, ct);
         if (entity is null) return NotFound();
+        var totalChanged = dto.TotalAfterVat != entity.TotalAfterVat;
         entity.ContractName = dto.ContractName;
         entity.ContractType = dto.ContractType;
         entity.ContractDate = dto.ContractDate;
@@ -60,8 +61,16 @@ public sealed class IDealerController : ControllerBase
         entity.ColorExtNameVN = dto.ColorExtNameVN;
         entity.VIN = dto.VIN;
         entity.DepositAmount = dto.DepositAmount;
-        entity.SubTotalBeforeVat = dto.SubTotalBeforeVat;
-        entity.VatAmount = dto.VatAmount;
+        if (totalChanged)
+        {
+            entity.SubTotalBeforeVat = Math.Round(dto.TotalAfterVat / 1.1m, 0);
+            entity.VatAmount = dto.TotalAfterVat - entity.SubTotalBeforeVat;
+        }
+        else
+        {
+            entity.SubTotalBeforeVat = dto.SubTotalBeforeVat;
+            entity.VatAmount = dto.VatAmount;
+        }
         entity.TotalAfterVat = dto.TotalAfterVat;
         entity.OtherCost = dto.OtherCost;
         entity.PromoAmount = dto.PromoAmount;
@@ -110,12 +119,22 @@ public sealed class IDealerController : ControllerBase
     {
         var entity = await _db.SalesInvoices.FirstOrDefaultAsync(i => i.Id == id, ct);
         if (entity is null) return NotFound();
+        var totalChanged = dto.TotalAmount != entity.TotalAmount;
+        entity.SerialNo = dto.SerialNo;
         entity.ContractNo = dto.ContractNo;
         entity.TaxCode = dto.TaxCode;
         entity.CustomerName = dto.CustomerName;
         entity.Qty = dto.Qty;
-        entity.SubTotal = dto.SubTotal;
-        entity.TaxAmount = dto.TaxAmount;
+        if (totalChanged)
+        {
+            entity.SubTotal = Math.Round(dto.TotalAmount / 1.1m, 0);
+            entity.TaxAmount = dto.TotalAmount - entity.SubTotal;
+        }
+        else
+        {
+            entity.SubTotal = dto.SubTotal;
+            entity.TaxAmount = dto.TaxAmount;
+        }
         entity.TotalAmount = dto.TotalAmount;
         entity.Status = dto.Status;
         entity.Description = dto.Description;
