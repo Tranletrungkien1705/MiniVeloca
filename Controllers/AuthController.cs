@@ -92,7 +92,7 @@ public sealed class AuthController : ControllerBase
             return Conflict(new { error = "EMAIL_EXISTS", message = $"Email '{email}' đã được đăng ký trên hệ thống." });
         }
 
-        var allowedRoles = new[] { "Sales", "DealerManager", "Accountant", "ServiceAdvisor", "CSKH", "Admin" };
+        var allowedRoles = new[] { "Sales", "Accountant", "ServiceAdvisor", "CSKH" };
         var requestedRole = allowedRoles.FirstOrDefault(r => r.Equals(dto.Role?.Trim(), StringComparison.OrdinalIgnoreCase)) ?? "Sales";
 
         var user = new VelocaUser

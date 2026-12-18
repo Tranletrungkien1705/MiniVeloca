@@ -95,7 +95,7 @@ export function EntityWorkspace({ moduleKey, refreshNonce, onToast, onAfterMutat
     e.preventDefault();
     setSaving(true);
     try {
-      const payload = { ...formState };
+      const payload = editingRow ? { ...editingRow, ...formState } : { ...formState };
       (schema.fields || []).forEach((f) => {
         if (f.type === 'number') {
           payload[f.name] = Number(payload[f.name] || 0);

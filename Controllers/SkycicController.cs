@@ -7,6 +7,19 @@ using MiniVeloca.Services;
 
 namespace MiniVeloca.Controllers;
 
+public sealed class UpdateBulletinDto
+{
+    public string? BulletinNoUser { get; set; }
+    public string? Title { get; set; }
+    public string? BulletinType { get; set; }
+    public string? DateExpired { get; set; }
+    public string? Status { get; set; }
+    public string? Remark { get; set; }
+    public string? FileNameAttachment { get; set; }
+    public string? VinListJson { get; set; }
+    public string? PartListJson { get; set; }
+}
+
 [ApiController]
 [Route("api/skycic")]
 public sealed class SkycicController : ControllerBase
@@ -53,23 +66,23 @@ public sealed class SkycicController : ControllerBase
     }
 
     [HttpPut("bulletins/{id}")]
-    public async Task<IActionResult> UpdateBulletin(string id, [FromBody] BtlBulletin dto, CancellationToken ct)
+    public async Task<IActionResult> UpdateBulletin(string id, [FromBody] UpdateBulletinDto dto, CancellationToken ct)
     {
         var entity = await _db.BtlBulletins.FirstOrDefaultAsync(b => b.Id == id, ct);
         if (entity is null) return NotFound();
-        entity.BulletinNoUser = dto.BulletinNoUser;
-        entity.Title = dto.Title;
-        entity.BulletinType = dto.BulletinType;
-        entity.DateExpired = dto.DateExpired;
-        entity.Status = dto.Status;
-        entity.Remark = dto.Remark;
-        entity.FileNameAttachment = dto.FileNameAttachment;
-        if (!string.IsNullOrWhiteSpace(dto.VinListJson))
+        if (dto.BulletinNoUser is not null) entity.BulletinNoUser = dto.BulletinNoUser;
+        if (dto.Title is not null) entity.Title = dto.Title;
+        if (dto.BulletinType is not null) entity.BulletinType = dto.BulletinType;
+        if (dto.DateExpired is not null) entity.DateExpired = dto.DateExpired;
+        if (dto.Status is not null) entity.Status = dto.Status;
+        if (dto.Remark is not null) entity.Remark = dto.Remark;
+        if (dto.FileNameAttachment is not null) entity.FileNameAttachment = dto.FileNameAttachment;
+        if (dto.VinListJson is not null)
         {
             entity.VinListJson = dto.VinListJson;
             entity.VinCount = CountJsonArray(dto.VinListJson);
         }
-        if (!string.IsNullOrWhiteSpace(dto.PartListJson))
+        if (dto.PartListJson is not null)
         {
             entity.PartListJson = dto.PartListJson;
             entity.PartCount = CountJsonArray(dto.PartListJson);
