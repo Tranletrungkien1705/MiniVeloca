@@ -501,6 +501,7 @@ function AppInner() {
           </div>
         ) : (
           <EntityWorkspace
+            key={activeKey}
             moduleKey={activeKey}
             refreshNonce={refreshNonce}
             onToast={showToast}

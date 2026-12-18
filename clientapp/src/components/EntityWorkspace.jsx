@@ -37,6 +37,9 @@ export function EntityWorkspace({ moduleKey, refreshNonce, onToast, onAfterMutat
   const [saving, setSaving] = useState(false);
   const modalBackdropDown = useRef(false);
 
+  const activeModuleRef = useRef(moduleKey);
+  activeModuleRef.current = moduleKey;
+
   useEffect(() => {
     setRows([]);
     setDisplayedRows([]);
@@ -46,16 +49,23 @@ export function EntityWorkspace({ moduleKey, refreshNonce, onToast, onAfterMutat
 
   const loadData = useCallback(async () => {
     if (!schema) return;
+    const reqModule = moduleKey;
     setLoading(true);
     try {
       const data = await apiGet(schema.endpoint);
-      setRows(Array.isArray(data) ? data : []);
+      if (activeModuleRef.current === reqModule) {
+        setRows(Array.isArray(data) ? data : []);
+      }
     } catch (err) {
-      onToast?.(err.message || 'Không tải được dữ liệu.', true);
+      if (activeModuleRef.current === reqModule) {
+        onToast?.(err.message || 'Không tải được dữ liệu.', true);
+      }
     } finally {
-      setLoading(false);
+      if (activeModuleRef.current === reqModule) {
+        setLoading(false);
+      }
     }
-  }, [schema, onToast]);
+  }, [moduleKey, schema, onToast]);
 
   useEffect(() => {
     loadData();
