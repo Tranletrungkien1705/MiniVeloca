@@ -370,4 +370,47 @@ public sealed class IDealerController : ControllerBase
         await _db.SaveChangesAsync(ct);
         return Ok(new { deleted = true, id });
     }
+
+    [HttpGet("/api/v1/pdi/checklist")]
+    public async Task<IActionResult> GetPdiChecklists(CancellationToken ct)
+    {
+        var items = await _db.HandoverMinutes.AsNoTracking()
+            .OrderByDescending(h => h.HandoverDate)
+            .Take(100)
+            .Select(h => new
+            {
+                h.Id,
+                h.HandoverNo,
+                h.VIN,
+                h.DlrContractNo,
+                h.CustomerName,
+                h.ModelName,
+                h.HandoverDate,
+                h.FlagTestDrive,
+                h.ChecklistJson,
+                h.Status
+            })
+            .ToListAsync(ct);
+        return Ok(new { total = items.Count, items });
+    }
+
+    [HttpGet("/api/v1/vin/{vin}/lifecycle")]
+    public async Task<IActionResult> GetVinLifecycle(string vin, CancellationToken ct)
+    {
+        var target = (vin ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(target)) return BadRequest(new { error = "Cần mã số khung VIN." });
+
+        var contracts = await _db.DealerContracts.AsNoTracking().Where(c => c.VIN == target).ToListAsync(ct);
+        var handovers = await _db.HandoverMinutes.AsNoTracking().Where(h => h.VIN == target).ToListAsync(ct);
+        var borrows = await _db.BorrowCommitments.AsNoTracking().Where(b => b.VIN == target).ToListAsync(ct);
+        var contractNos = contracts.Select(c => c.ContractNo)
+            .Concat(handovers.Select(h => h.DlrContractNo))
+            .Where(x => !string.IsNullOrWhiteSpace(x))
+            .Distinct()
+            .ToList();
+        var invoices = contractNos.Count > 0
+            ? await _db.SalesInvoices.AsNoTracking().Where(i => contractNos.Contains(i.ContractNo)).ToListAsync(ct)
+            : new List<SalesInvoice>();
+        return Ok(new { vin = target, contracts, invoices, handovers, borrows });
+    }
 }
