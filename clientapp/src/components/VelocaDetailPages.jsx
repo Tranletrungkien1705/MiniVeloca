@@ -51,7 +51,7 @@ export function ContractDetailPage({ contractNo, onBack, onNavigatePath, onToast
       ]);
       const found = (cList || []).find(
         x => String(x.contractNo || '').toLowerCase() === code.toLowerCase() || String(x.id) === code
-      ) || (cList || [])[0] || null;
+      ) || null;
       setContract(found);
       if (found) {
         setEditForm({ ...found });
@@ -353,7 +353,7 @@ export function HandoverDetailPage({ handoverNo, onBack, onNavigatePath, onToast
       const list = await apiGet('/api/idealer/handovers');
       const found = (list || []).find(
         x => String(x.handoverNo || '').toLowerCase() === code.toLowerCase() || String(x.id) === code
-      ) || (list || [])[0] || null;
+      ) || null;
       setHandover(found);
       if (found) {
         const parsed = safeParseJson(found.checklistJson, {});
@@ -625,7 +625,7 @@ export function BulletinDetailPage({ bulletinNo, onBack, onToast, onAfterMutate 
       const list = await apiGet('/api/skycic/bulletins');
       const found = (list || []).find(
         x => String(x.bulletinNo || '').toLowerCase() === code.toLowerCase() || String(x.id) === code
-      ) || (list || [])[0] || null;
+      ) || null;
       setBulletin(found);
       if (found) {
         const vins = safeParseJson(found.vinListJson, []);
@@ -934,7 +934,7 @@ export function GuaranteeDetailPage({ carGrtNo, onBack, onNavigatePath, onToast,
       ]);
       const found = (gList || []).find(
         x => String(x.carGrtNo || '').toLowerCase() === code.toLowerCase() || String(x.id) === code
-      ) || (gList || [])[0] || null;
+      ) || null;
       setClaim(found);
       if (found) {
         setEditAmount(Number(found.claimAmount || 0));

@@ -228,7 +228,7 @@ export function EntityWorkspace({ moduleKey, refreshNonce, onToast, onAfterMutat
       header: 'Thao tác',
       nowrap: true,
       render: (_v, row) => (
-        <div className="mv-row-actions">
+        <div className="mv-row-actions" onClick={(e) => e.stopPropagation()}>
           <button
             type="button"
             className="vc-btn mv-btn-sm"
