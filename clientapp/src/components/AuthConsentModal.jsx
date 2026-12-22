@@ -238,14 +238,14 @@ export function AuthConsentPanel({
               >
                 Quản trị tại MiniSSO →
               </a>
-              <button type="button" className="vc-btn mv-btn-sm" disabled={busy} onClick={() => handleRevoke(true)}>
+              <button type="button" className="vc-btn mv-btn-sm" disabled={busy || !consentStatus?.hasAcceptedTier2} onClick={() => handleRevoke(true)}>
                 Tắt Mức 2 (Lịch sử AI)
               </button>
               <button
                 type="button"
                 className="vc-btn mv-btn-sm"
                 style={{ color: '#b91c1c', borderColor: '#fecaca' }}
-                disabled={busy}
+                disabled={busy || !consentStatus?.hasAcceptedTier1}
                 onClick={() => handleRevoke(false)}
               >
                 Thu hồi Toàn bộ Đồng thuận
