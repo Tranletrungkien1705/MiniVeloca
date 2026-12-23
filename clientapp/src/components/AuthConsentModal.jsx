@@ -1,11 +1,44 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { apiGet, apiPost, exportCurrentTable } from '../api.js';
+import { apiGet, apiPost, apiPut, exportCurrentTable } from '../api.js';
 import {
   VINACORE_CONSENT_POLICY_VERSION,
   VinaConsentCheckbox,
   useVinaPageExport,
   validateVinaConsentState
 } from '../vinacore-ui/index.js';
+
+/** Quản trị gán đại lý cho tài khoản nội bộ; người khác không thấy khối này (máy chủ trả 403). */
+function DealerAssignments({ onToast }) {
+  const [users, setUsers] = useState([]);
+  const [dealers, setDealers] = useState([]);
+  useEffect(() => {
+    apiGet('/api/auth/users').then((list) => { setUsers(list); return apiGet('/api/master/dealers').then(setDealers); }).catch(() => setUsers([]));
+  }, []);
+  const assign = async (user, dealerCode) => {
+    try {
+      await apiPut(`/api/auth/users/${user.id}/dealer`, { dealerCode });
+      setUsers((list) => list.map((u) => (u.id === user.id ? { ...u, dealerCode } : u)));
+      onToast?.(dealerCode ? `Đã gán ${user.email} vào ${dealerCode}.` : `Đã gỡ đại lý của ${user.email}.`);
+    } catch (err) {
+      onToast?.(err.message, true);
+    }
+  };
+  if (!users.length) return null;
+  return (
+    <div className="vc-card">
+      <h3 style={{ margin: '0 0 10px', fontSize: '15px' }}>Đại lý của từng tài khoản</h3>
+      {users.map((u) => (
+        <div key={u.id} style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', justifyContent: 'space-between', padding: '8px 0', borderTop: '1px solid #e2e8f0', fontSize: '13px' }}>
+          <span><strong>{u.fullName}</strong> · {u.email} · {u.role}</span>
+          <select className="vc-select" style={{ width: 'min(260px, 100%)' }} aria-label={`Đại lý của ${u.email}`} value={u.dealerCode || ''} onChange={(e) => assign(u, e.target.value)}>
+            <option value="">Chưa gán</option>
+            {dealers.map((d) => <option key={d.id} value={d.dlCode ?? d.DLCode}>{d.dlCode ?? d.DLCode} · {d.dlName ?? d.DLName}</option>)}
+          </select>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export function AuthConsentPanel({
   session,
@@ -24,7 +57,6 @@ export function AuthConsentPanel({
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [role, setRole] = useState('Sales');
-  const [dealerCode, setDealerCode] = useState('DL-HN01');
   const [tier1, setTier1] = useState(false);
   const [tier2, setTier2] = useState(false);
   const [showConsentError, setShowConsentError] = useState(false);
@@ -130,12 +162,11 @@ export function AuthConsentPanel({
         fullName,
         phone,
         role,
-        dealerCode,
         consentProfileAndLogin: tier1,
         consentPreferencesAndAiHistory: tier2,
         policyVersion: VINACORE_CONSENT_POLICY_VERSION
       });
-      onToast?.('Đăng ký & lưu đồng thuận NĐ 13/2023 thành công.');
+      onToast?.('Đã tạo tài khoản. Quản trị gán đại lý xong, bạn đăng nhập lại để xem dữ liệu.');
       await onSessionChanged?.();
       onCloseModal?.();
     } catch (err) {
@@ -259,6 +290,8 @@ export function AuthConsentPanel({
           </div>
         </div>
       ) : null}
+
+      {session?.authenticated ? <DealerAssignments onToast={onToast} /> : null}
 
       <div className="vc-card">
         <div className="mv-auth-tabs">
@@ -436,15 +469,9 @@ export function AuthConsentPanel({
                 <label htmlFor="reg-role">Vai trò công việc</label>
                 <select id="reg-role" className="vc-select" value={role} onChange={(e) => setRole(e.target.value)}>
                   <option value="Sales">Sales (Tư vấn bán hàng)</option>
-                  <option value="DealerManager">DealerManager (Giám đốc đại lý)</option>
-                  <option value="Accountant">Accountant (Kế toán)</option>
                   <option value="ServiceAdvisor">ServiceAdvisor (Cố vấn dịch vụ)</option>
                   <option value="CSKH">CSKH (Tổng đài Portal)</option>
                 </select>
-              </div>
-              <div className="mv-field">
-                <label htmlFor="reg-dl">Mã Đại lý</label>
-                <input id="reg-dl" type="text" className="vc-input" value={dealerCode} onChange={(e) => setDealerCode(e.target.value)} />
               </div>
             </div>
 

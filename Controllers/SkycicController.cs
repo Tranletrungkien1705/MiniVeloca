@@ -149,8 +149,12 @@ public sealed class SkycicController : ControllerBase
     {
         var entity = await _db.CarInsurances.FirstOrDefaultAsync(i => i.Id == id, ct);
         if (entity is null) return NotFound();
+        var today = DateTime.UtcNow.AddHours(7).Date;
         if (DateTime.TryParse(entity.InsEndDate, out var endDt))
         {
+            // Bấm hai lần không được cộng hai năm: chỉ gia hạn khi hợp đồng còn dưới 90 ngày.
+            if (endDt > today.AddDays(90) && entity.RenewalStatus == "1")
+                return BadRequest(new { error = $"Bảo hiểm {entity.InsContractNo} còn hiệu lực đến {endDt:dd/MM/yyyy}, chưa cần gia hạn." });
             entity.InsStartDate = endDt.ToString("yyyy-MM-dd");
             entity.InsEndDate = endDt.AddYears(1).ToString("yyyy-MM-dd");
         }
@@ -276,11 +280,12 @@ public sealed class SkycicController : ControllerBase
     // --- Tenant Provisioning (ToolGenNetWork) ---
     [HttpGet("networks")]
     public async Task<IActionResult> GetNetworks(CancellationToken ct) =>
-        Ok(await _db.NetworkTenants.AsNoTracking().OrderByDescending(n => n.CreatedAtUtc).ToListAsync(ct));
+        Ok(await _db.NetworkTenants.AsNoTracking().Where(n => !VelocaAccess.IsApiClient(User) || n.OrgId == User.FindFirst("org_id")!.Value).OrderByDescending(n => n.CreatedAtUtc).ToListAsync(ct));
 
     [HttpPost("networks")]
     public async Task<IActionResult> ProvisionNetwork([FromBody] NetworkTenant dto, CancellationToken ct)
     {
+        if (!VelocaAccess.CanManageNetworks(User)) return StatusCode(403, new { error = "Chỉ quản trị hệ thống được cấp hoặc sửa đơn vị." });
         if (string.IsNullOrWhiteSpace(dto.NetworkName)) return BadRequest(new { error = "Cần Tên mạng lưới / Đại lý." });
         dto.Id = Guid.NewGuid().ToString("N");
         if (string.IsNullOrWhiteSpace(dto.NetworkId)) dto.NetworkId = $"NET-{Random.Shared.Next(701100, 799999)}";
@@ -320,6 +325,7 @@ public sealed class SkycicController : ControllerBase
     [HttpPut("networks/{id}")]
     public async Task<IActionResult> UpdateNetwork(string id, [FromBody] NetworkTenant dto, CancellationToken ct)
     {
+        if (!VelocaAccess.CanManageNetworks(User)) return StatusCode(403, new { error = "Chỉ quản trị hệ thống được cấp hoặc sửa đơn vị." });
         var entity = await _db.NetworkTenants.FirstOrDefaultAsync(n => n.Id == id, ct);
         if (entity is null) return NotFound();
         entity.NetworkName = dto.NetworkName;
@@ -335,6 +341,7 @@ public sealed class SkycicController : ControllerBase
     [HttpDelete("networks/{id}")]
     public async Task<IActionResult> DeleteNetwork(string id, CancellationToken ct)
     {
+        if (!VelocaAccess.CanManageNetworks(User)) return StatusCode(403, new { error = "Chỉ quản trị hệ thống được cấp hoặc sửa đơn vị." });
         var entity = await _db.NetworkTenants.FirstOrDefaultAsync(n => n.Id == id, ct);
         if (entity is null) return NotFound();
         _db.NetworkTenants.Remove(entity);

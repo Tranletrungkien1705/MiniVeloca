@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -14,14 +15,18 @@ public sealed class VelocaTokenService
     public const string LocalIssuer = "miniveloca-local";
     private readonly SymmetricSecurityKey _signingKey;
 
-    public VelocaTokenService(IConfiguration config)
+    public VelocaTokenService(IConfiguration config, IHostEnvironment env)
     {
-        var secret = Environment.GetEnvironmentVariable("JWT_SIGNING_SECRET")
-            ?? config["Jwt:Secret"]
-            ?? "MiniVeloca_2026_Enterprise_Local_Fallback_Key_32Bytes!";
-        var keyBytes = Encoding.UTF8.GetBytes(secret.PadRight(32, '_')[..Math.Max(32, secret.Length)]);
-        _signingKey = new SymmetricSecurityKey(keyBytes);
+        var secret = Environment.GetEnvironmentVariable("JWT_SIGNING_SECRET");
+        if (string.IsNullOrWhiteSpace(secret)) secret = config["Jwt:Secret"];
+        HasKey = !string.IsNullOrWhiteSpace(secret) || env.IsDevelopment();
+        if (!HasKey) Console.Error.WriteLine("[MiniVeloca] THIẾU BIẾN JWT_SIGNING_SECRET: tài khoản nội bộ không đăng nhập được, mọi phiên nội bộ bị từ chối (401). Đăng nhập MiniSSO không bị ảnh hưởng.");
+        // Không có khóa cấu hình thì dùng khóa ngẫu nhiên của lần chạy này: repo công khai nên không để khóa viết sẵn.
+        _signingKey = new SymmetricSecurityKey(string.IsNullOrWhiteSpace(secret) ? RandomNumberGenerator.GetBytes(32) : Encoding.UTF8.GetBytes(secret.PadRight(32, '_')));
     }
+
+    /// <summary>Có khóa ký phiên nội bộ hay không. Không có thì không phát và không nhận phiên nội bộ.</summary>
+    public bool HasKey { get; }
 
     public SymmetricSecurityKey SigningKey => _signingKey;
 
@@ -33,15 +38,16 @@ public sealed class VelocaTokenService
             new("sub", user.Id),
             new("sid", Guid.NewGuid().ToString("N")),
             new(ClaimTypes.NameIdentifier, user.Id),
-            new("email", user.Email),
-            new(ClaimTypes.Email, user.Email),
             new("name", user.FullName),
             new(ClaimTypes.Name, user.FullName),
             new("role", user.Role),
             new(ClaimTypes.Role, user.Role),
             new("dealer_code", user.DealerCode),
-            new("tenant", user.DealerCode)
+            new("tenant", user.DealerCode),
+            new("login", user.Email)
         };
+        // Email người tự đăng ký chưa ai xác minh, mà đồng thuận tra theo email trong phiên: chỉ ghi email sau khi quản trị đã gán đại lý.
+        if (!string.IsNullOrWhiteSpace(user.DealerCode)) claims.AddRange([new("email", user.Email), new(ClaimTypes.Email, user.Email)]);
 
         var token = new JwtSecurityToken(
             issuer: LocalIssuer,
@@ -69,6 +75,8 @@ public sealed class VelocaOperationsService
         var sw = Stopwatch.StartNew();
         var prices = await _db.MstPrdPrices.Where(p => p.FlagActive == "1").ToListAsync(ct);
         var discounts = await _db.DealerDiscounts.AsNoTracking().Where(d => d.FlagActive == "1").ToListAsync(ct);
+        var today = DateTime.UtcNow.AddHours(7).ToString("yyyy-MM-dd");
+        discounts = discounts.Where(d => (string.IsNullOrWhiteSpace(d.EffDateStart) || string.CompareOrdinal(d.EffDateStart, today) <= 0) && (string.IsNullOrWhiteSpace(d.EffDateEnd) || string.CompareOrdinal(d.EffDateEnd, today) >= 0)).ToList();
         var nowIso = DateTimeOffset.UtcNow.ToString("O");
         var updatedCount = 0;
 
@@ -161,15 +169,25 @@ public sealed class VelocaOperationsService
             .Take(6)
             .ToList();
 
-        var monthlyTrend = new[]
+        // Mười hai tháng gần nhất, tính từ hợp đồng thật.
+        var month0 = new DateTime(DateTime.UtcNow.AddHours(7).Year, DateTime.UtcNow.AddHours(7).Month, 1).AddMonths(-11);
+        var handoverDates = await _db.HandoverMinutes.AsNoTracking().Where(h => h.Status != "Draft").Select(h => h.HandoverDate).ToListAsync(ct);
+        var monthlyTrend = Enumerable.Range(0, 12).Select(n => month0.AddMonths(n)).Select(m =>
         {
-            new { month = "T1/26", contracts = 14, revenueTy = 12.8m, handovers = 12, tickets = 28 },
-            new { month = "T2/26", contracts = 18, revenueTy = 16.4m, handovers = 15, tickets = 31 },
-            new { month = "T3/26", contracts = 22, revenueTy = 21.2m, handovers = 19, tickets = 26 },
-            new { month = "T4/26", contracts = 25, revenueTy = 24.9m, handovers = 22, tickets = 34 },
-            new { month = "T5/26", contracts = 29, revenueTy = 28.5m, handovers = 26, tickets = 29 },
-            new { month = "T6/26", contracts = contracts.Count + 24, revenueTy = Math.Round(contractTotalValue / 1_000_000_000m + 22.0m, 1), handovers = handoverCount + 21, tickets = openTickets + 18 }
-        };
+            var key = m.ToString("yyyy-MM");
+            var rows = contracts.Where(c => c.Status != "Cancelled" && c.ContractDate.StartsWith(key, StringComparison.Ordinal)).ToList();
+            return new { month = key, contracts = rows.Count, revenue = rows.Sum(c => c.TotalAfterVat), handovers = handoverDates.Count(d => d.StartsWith(key, StringComparison.Ordinal)) };
+        }).ToList();
+        var todayIso = DateTime.UtcNow.AddHours(7).ToString("yyyy-MM-dd");
+        var soonIso = DateTime.UtcNow.AddHours(7).AddDays(30).ToString("yyyy-MM-dd");
+        var runningContracts = contracts.Count(c => c.Status == "Signed");
+        var openBorrows = await _db.BorrowCommitments.AsNoTracking().Where(b => b.Status != "Returned").Select(b => b.BrToDate).ToListAsync(ct);
+        var overdueBorrows = openBorrows.Count(d => !string.IsNullOrWhiteSpace(d) && string.CompareOrdinal(d, todayIso) < 0);
+        var pendingGuarantees = await _db.CarGuaranteeClaims.CountAsync(g => g.ClaimStatus == "Pending", ct);
+        var draftHandovers = await _db.HandoverMinutes.CountAsync(h => h.Status == "Draft", ct);
+        var pendingSubs = await _db.LicenseSubscriptions.CountAsync(s => s.OrderStatus == "Pending", ct);
+        var insuranceEnds = await _db.CarInsurances.AsNoTracking().Where(i => i.FlagActive == "1").Select(i => i.InsEndDate).ToListAsync(ct);
+        var expiringInsurances = insuranceEnds.Count(d => !string.IsNullOrWhiteSpace(d) && string.CompareOrdinal(d, soonIso) <= 0);
 
         return new
         {
@@ -197,7 +215,14 @@ public sealed class VelocaOperationsService
                 openTickets,
                 overdueTickets,
                 dealerCount,
-                customerCount
+                customerCount,
+                runningContracts,
+                openBorrows = openBorrows.Count,
+                overdueBorrows,
+                pendingGuarantees,
+                draftHandovers,
+                pendingSubs,
+                expiringInsurances
             },
             lastPriceSync = recentSync,
             dealerStats,

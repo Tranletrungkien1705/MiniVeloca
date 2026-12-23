@@ -202,7 +202,9 @@ const statusColor = (val) => {
   return 'mv-badge mv-badge-blue';
 };
 
-export const STATUS_BADGE = (val, label) => ({ className: statusColor(val), text: label ?? val ?? '—' });
+const STATUS_VI = { already: 'Đã làm', notyet: 'Chưa làm', no: 'Không', active: 'Đang hoạt động', approved: 'Đã duyệt', cancelled: 'Đã hủy', closed: 'Đã đóng', completed: 'Hoàn tất', delivered: 'Đã giao', draft: 'Nháp', finished: 'Đã xong', inprogress: 'Đang làm', issued: 'Đã cấp', new: 'Mới', overdue: 'Quá hạn', paid: 'Đã thu', pending: 'Chờ duyệt', processing: 'Đang xử lý', published: 'Đã phát hành', returned: 'Đã trả', running: 'Đang chạy', sent: 'Đã gửi', signed: 'Đã ký', expired: 'Hết hạn', answered: 'Đã trả lời' };
+
+export const STATUS_BADGE = (val, label) => ({ className: statusColor(val), text: label ?? STATUS_VI[String(val ?? '').toLowerCase()] ?? val ?? '—' });
 
 export const MODULE_SCHEMAS = {
   bulletins: {

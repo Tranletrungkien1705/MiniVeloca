@@ -17,6 +17,7 @@ public static class VelocaSeeder
     public static async Task SeedAsync(VelocaDbContext db, CancellationToken ct = default)
     {
         await VelocaSchemaMigrator.EnsureSchemaAsync(db, ct);
+        db.SkipRules = true;
 
         if (!await db.MstDealers.AnyAsync(ct))
         {

@@ -52,7 +52,7 @@ public sealed class AuthController : ControllerBase
             app = "miniveloca",
             sub = User.FindFirstValue("sub") ?? User.FindFirstValue(ClaimTypes.NameIdentifier),
             name = User.Identity?.Name ?? User.FindFirstValue("name"),
-            email = User.FindFirstValue("email") ?? User.FindFirstValue(ClaimTypes.Email),
+            email = User.FindFirstValue("email") ?? User.FindFirstValue(ClaimTypes.Email) ?? User.FindFirstValue("login"),
             tenant = User.FindFirstValue("tenant") ?? User.FindFirstValue("dealer_code") ?? "VinaCore",
             roles = User.FindAll("role").Concat(User.FindAll(ClaimTypes.Role)).Select(c => c.Value).Distinct(StringComparer.OrdinalIgnoreCase).ToArray()
         });
@@ -62,6 +62,7 @@ public sealed class AuthController : ControllerBase
     [AllowAnonymous]
     public async Task<IActionResult> Register([FromBody] VelocaRegisterDto dto, CancellationToken ct)
     {
+        if (!_tokens.HasKey) return NoSigningKey();
         if (dto is null)
         {
             return BadRequest(new { error = "INVALID_REQUEST", message = "Dữ liệu đăng ký không hợp lệ." });
@@ -92,7 +93,7 @@ public sealed class AuthController : ControllerBase
             return Conflict(new { error = "EMAIL_EXISTS", message = $"Email '{email}' đã được đăng ký trên hệ thống." });
         }
 
-        var allowedRoles = new[] { "Sales", "DealerManager", "Accountant", "ServiceAdvisor", "CSKH" };
+        var allowedRoles = new[] { "Sales", "ServiceAdvisor", "CSKH" }; // quản lý và kế toán do quản trị cấp, không tự nhận khi đăng ký
         var requestedRole = allowedRoles.FirstOrDefault(r => r.Equals(dto.Role?.Trim(), StringComparison.OrdinalIgnoreCase)) ?? "Sales";
 
         var user = new VelocaUser
@@ -103,7 +104,7 @@ public sealed class AuthController : ControllerBase
             Phone = (dto.Phone ?? string.Empty).Trim(),
             Role = requestedRole,
             PasswordHash = VelocaSeeder.HashPassword(dto.Password),
-            DealerCode = string.IsNullOrWhiteSpace(dto.DealerCode) ? "DL-HN01" : dto.DealerCode.Trim(),
+            DealerCode = string.Empty, // quản trị gán; mã đại lý người đăng ký tự khai bị bỏ qua
             ConsentProfileAndLogin = dto.ConsentProfileAndLogin,
             ConsentPreferencesAndAiHistory = dto.ConsentPreferencesAndAiHistory,
             PolicyVersion = string.IsNullOrWhiteSpace(dto.PolicyVersion) ? VinaConsentPolicy.Default.PolicyVersion : dto.PolicyVersion.Trim(),
@@ -115,7 +116,8 @@ public sealed class AuthController : ControllerBase
 
         var ip = HttpContext.Connection.RemoteIpAddress?.ToString();
         var ua = Request.Headers.UserAgent.ToString();
-        var consentRecord = await _consentStore.AcceptAsync(
+        // Email chưa xác minh: đã có đồng thuận của người khác thì không ghi đè, bằng chứng của tài khoản này nằm ở VelocaUsers.
+        var consentRecord = (await _consentStore.GetHistoryAsync(null, user.Email, ct)).Count > 0 ? null : await _consentStore.AcceptAsync(
             new AcceptConsentRequest(
                 UserId: user.Id,
                 Email: user.Email,
@@ -157,6 +159,7 @@ public sealed class AuthController : ControllerBase
         var localUser = await _db.VelocaUsers.FirstOrDefaultAsync(u => u.Email.ToLower() == email, ct);
         if (localUser is not null)
         {
+            if (!_tokens.HasKey) return NoSigningKey();
             if (!string.Equals(localUser.PasswordHash, VelocaSeeder.HashPassword(password), StringComparison.Ordinal))
             {
                 return Unauthorized(new { error = "INVALID_CREDENTIALS", message = "Email hoặc mật khẩu không đúng." });
@@ -242,6 +245,31 @@ public sealed class AuthController : ControllerBase
         {
             return Unauthorized(new { error = "INVALID_CREDENTIALS", message = "Email hoặc mật khẩu không đúng." });
         }
+    }
+
+    private IActionResult NoSigningKey() => Unauthorized(new { error = "SIGNING_KEY_MISSING", message = "Máy chủ chưa cấu hình khóa phiên nên tài khoản nội bộ chưa dùng được. Hãy đăng nhập bằng MiniSSO." });
+
+    /// <summary>Tài khoản nội bộ và đại lý đang được gán, cho quản trị.</summary>
+    [HttpGet("/api/auth/users")]
+    [Authorize]
+    public async Task<IActionResult> Users(CancellationToken ct) => VelocaAccess.CanManageNetworks(User)
+        ? Ok(await _db.VelocaUsers.AsNoTracking().OrderBy(u => u.DealerCode != "").ThenBy(u => u.Email).Select(u => new { u.Id, u.Email, u.FullName, u.Role, u.DealerCode }).ToListAsync(ct))
+        : StatusCode(403, new { error = "Chỉ quản trị được xem và gán đại lý cho tài khoản." });
+
+    public sealed record AssignDealerDto(string? DealerCode);
+
+    [HttpPut("/api/auth/users/{id}/dealer")]
+    [Authorize]
+    public async Task<IActionResult> AssignDealer(string id, [FromBody] AssignDealerDto dto, CancellationToken ct)
+    {
+        if (!VelocaAccess.CanManageNetworks(User)) return StatusCode(403, new { error = "Chỉ quản trị được xem và gán đại lý cho tài khoản." });
+        var code = (dto.DealerCode ?? string.Empty).Trim();
+        if (code.Length > 0 && !await _db.MstDealers.AnyAsync(d => d.DLCode == code, ct)) return BadRequest(new { error = $"Không có đại lý mã {code}." });
+        var user = await _db.VelocaUsers.FirstOrDefaultAsync(u => u.Id == id, ct);
+        if (user is null) return NotFound(new { error = "Không tìm thấy tài khoản." });
+        user.DealerCode = code;
+        await _db.SaveChangesAsync(ct);
+        return Ok(new { user.Id, user.Email, user.DealerCode });
     }
 
     private void AppendTokenCookie(string token, int maxAgeSeconds)

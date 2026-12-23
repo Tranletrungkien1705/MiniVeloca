@@ -43,7 +43,7 @@ builder.Services.AddDbContext<VelocaDbContext>(o =>
     }
 });
 
-var tokenService = new VelocaTokenService(builder.Configuration);
+var tokenService = new VelocaTokenService(builder.Configuration, builder.Environment);
 builder.Services.AddSingleton(tokenService);
 builder.Services.AddScoped<VelocaOperationsService>();
 builder.Services.AddScoped<VelocaExportService>();
@@ -187,6 +187,8 @@ builder.Services.AddVinaCorePlatform(opts =>
 {
     opts.ConnectionString = conn;
     opts.SystemCode = "MiniVeloca";
+    // Các POST này chỉ tính và xuất tệp, không ghi dữ liệu.
+    opts.ReadOnlyPostPaths = ["/api/v1/export/table.xlsx", "/api/v1/export/table.pdf"];
     opts.Persona = new VinaCopilotPersona(
         BotName: "VelocaCopilot",
         SystemCode: "MiniVeloca",
@@ -231,7 +233,7 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
     options.KnownProxies.Clear();
 });
 
-builder.Services.AddControllers(o => o.Filters.Add(new Microsoft.AspNetCore.Mvc.Authorization.AuthorizeFilter(securedPolicy)));
+builder.Services.AddControllers(o => { o.Filters.Add(new Microsoft.AspNetCore.Mvc.Authorization.AuthorizeFilter(securedPolicy)); o.Filters.Add<VelocaRuleFilter>(); });
 
 var app = builder.Build();
 app.UseForwardedHeaders();
@@ -243,6 +245,7 @@ if (usePostgres && !app.Environment.IsEnvironment("Testing"))
     {
         seedCoordinator.StartBackgroundSeed(async ct =>
         {
+            await using var startupLock = await VinaCore.Core.Data.VinaSafeMigrator.LockStartupAsync(conn, "miniveloca", ct);
             using var scope = app.Services.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<VelocaDbContext>();
             await VelocaSeeder.SeedAsync(db, ct);
@@ -288,10 +291,31 @@ app.Use(async (ctx, next) =>
                         [new Claim("sub", "apikey:" + orgId), new Claim("name", "ApiKey " + orgId),
                          new Claim("org_id", orgId), new Claim("role", "ApiClient")],
                         "ApiKey", "name", "role");
+                    // Khóa API thuộc một đơn vị: chỉ đọc, và không đọc danh sách khách, hợp đồng của các đại lý khác.
+                    if (!HttpMethods.IsGet(ctx.Request.Method)
+                        || ctx.Request.Path.StartsWithSegments("/api/idealer") || ctx.Request.Path.StartsWithSegments("/api/export")
+                        || ctx.Request.Path.StartsWithSegments("/api/master/customers") || ctx.Request.Path.StartsWithSegments("/api/v1/vin"))
+                    {
+                        ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
+                        await ctx.Response.WriteAsJsonAsync(new { error = "Khóa API của đơn vị không có quyền với dữ liệu này." });
+                        return;
+                    }
                     ctx.User = new ClaimsPrincipal(id);
                 }
             }
         }
+    }
+    await next();
+});
+
+app.Use(async (ctx, next) =>
+{
+    var p = ctx.Request.Path;
+    if (p.StartsWithSegments("/api") && !p.StartsWithSegments("/api/auth") && !p.StartsWithSegments("/api/whoami") && !p.StartsWithSegments("/api/v1/consent") && VelocaAccess.IsWaitingForDealer(ctx.User))
+    {
+        ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
+        await ctx.Response.WriteAsJsonAsync(new { error = "DEALER_NOT_ASSIGNED", message = "Tài khoản đang chờ quản trị gán đại lý. Gán xong, hãy đăng nhập lại." });
+        return;
     }
     await next();
 });

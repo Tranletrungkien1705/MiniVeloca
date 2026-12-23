@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniVeloca.Data;
 using MiniVeloca.Models;
+using MiniVeloca.Services;
 
 namespace MiniVeloca.Controllers;
 
@@ -29,6 +30,7 @@ public sealed class PortalController : ControllerBase
     [HttpPost("packages")]
     public async Task<IActionResult> CreatePackage([FromBody] LicensePackage dto, CancellationToken ct)
     {
+        if (!VelocaAccess.CanManageSubscriptions(User)) return StatusCode(403, new { error = "Chỉ quản lý, kế toán hoặc quản trị được thay đổi gói và thuê bao." });
         if (string.IsNullOrWhiteSpace(dto.PackageCode) || string.IsNullOrWhiteSpace(dto.PackageName))
             return BadRequest(new { error = "Cần Mã và Tên gói thuê bao." });
         dto.Id = Guid.NewGuid().ToString("N");
@@ -39,11 +41,12 @@ public sealed class PortalController : ControllerBase
 
     [HttpGet("subscriptions")]
     public async Task<IActionResult> GetSubscriptions(CancellationToken ct) =>
-        Ok(await _db.LicenseSubscriptions.AsNoTracking().OrderByDescending(s => s.StartDate).ToListAsync(ct));
+        Ok(await _db.LicenseSubscriptions.AsNoTracking().Where(s => !VelocaAccess.IsApiClient(User) || s.OrgId == User.FindFirst("org_id")!.Value).OrderByDescending(s => s.StartDate).ToListAsync(ct));
 
     [HttpPost("subscriptions")]
     public async Task<IActionResult> CreateSubscription([FromBody] LicenseSubscription dto, CancellationToken ct)
     {
+        if (!VelocaAccess.CanManageSubscriptions(User)) return StatusCode(403, new { error = "Chỉ quản lý, kế toán hoặc quản trị được thay đổi gói và thuê bao." });
         if (string.IsNullOrWhiteSpace(dto.DealerName) || string.IsNullOrWhiteSpace(dto.PackageCode))
             return BadRequest(new { error = "Cần Tên đại lý và Mã gói dịch vụ." });
         var pkg = await _db.LicensePackages.AsNoTracking().FirstOrDefaultAsync(p => p.PackageCode == dto.PackageCode, ct);
@@ -65,6 +68,7 @@ public sealed class PortalController : ControllerBase
     [HttpPut("subscriptions/{id}")]
     public async Task<IActionResult> UpdateSubscription(string id, [FromBody] LicenseSubscription dto, CancellationToken ct)
     {
+        if (!VelocaAccess.CanManageSubscriptions(User)) return StatusCode(403, new { error = "Chỉ quản lý, kế toán hoặc quản trị được thay đổi gói và thuê bao." });
         var entity = await _db.LicenseSubscriptions.FirstOrDefaultAsync(s => s.Id == id, ct);
         if (entity is null) return NotFound();
         entity.DealerName = dto.DealerName;
@@ -84,8 +88,12 @@ public sealed class PortalController : ControllerBase
     [HttpPost("subscriptions/{id}/approve")]
     public async Task<IActionResult> ApproveSubscription(string id, CancellationToken ct)
     {
+        if (!VelocaAccess.CanManageSubscriptions(User)) return StatusCode(403, new { error = "Chỉ quản lý, kế toán hoặc quản trị được thay đổi gói và thuê bao." });
         var entity = await _db.LicenseSubscriptions.FirstOrDefaultAsync(s => s.Id == id, ct);
         if (entity is null) return NotFound();
+        if (entity.OrderStatus is "Expired" or "Cancelled") return BadRequest(new { error = $"Thuê bao {entity.OrderNo} đã hết hạn hoặc đã hủy, hãy lập đơn mới." });
+        // Duyệt lại đơn đã chạy và đã thu tiền thì trả nguyên trạng, không ghi thêm.
+        if (entity.OrderStatus == "Active" && entity.PaymentStatus == "Paid") return Ok(entity);
         entity.OrderStatus = "Active";
         entity.PaymentStatus = "Paid";
         await _db.SaveChangesAsync(ct);
@@ -95,6 +103,7 @@ public sealed class PortalController : ControllerBase
     [HttpDelete("subscriptions/{id}")]
     public async Task<IActionResult> DeleteSubscription(string id, CancellationToken ct)
     {
+        if (!VelocaAccess.CanManageSubscriptions(User)) return StatusCode(403, new { error = "Chỉ quản lý, kế toán hoặc quản trị được thay đổi gói và thuê bao." });
         var entity = await _db.LicenseSubscriptions.FirstOrDefaultAsync(s => s.Id == id, ct);
         if (entity is null) return NotFound();
         _db.LicenseSubscriptions.Remove(entity);

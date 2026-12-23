@@ -38,6 +38,15 @@ public sealed class VelocaDbContext : DbContext
     public DbSet<MstColumnConfig> MstColumnConfigs => Set<MstColumnConfig>();
     public DbSet<VelocaUser> VelocaUsers => Set<VelocaUser>();
 
+    /// <summary>Dữ liệu mẫu nạp theo lô, chưa đối chiếu được với nhau.</summary>
+    internal bool SkipRules { get; set; }
+
+    public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        if (!SkipRules) await VelocaRules.CheckAsync(this, cancellationToken);
+        return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         if (Database.IsNpgsql())

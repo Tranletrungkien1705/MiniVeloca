@@ -19,6 +19,7 @@ public sealed class VelocaWebFactory : WebApplicationFactory<Program>, IAsyncLif
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
+        builder.UseSetting("Jwt:Secret", Guid.NewGuid().ToString("N"));
         builder.UseSetting("ConnectionStrings:DefaultConnection", $"Data Source={_dbPath}");
         Environment.SetEnvironmentVariable("CONNECTION_STRING", $"Data Source={_dbPath}");
     }

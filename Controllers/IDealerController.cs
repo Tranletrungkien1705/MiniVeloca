@@ -101,8 +101,12 @@ public sealed class IDealerController : ControllerBase
     {
         if (string.IsNullOrWhiteSpace(dto.CustomerName)) return BadRequest(new { error = "Cần Tên khách hàng xuất hóa đơn." });
         dto.Id = Guid.NewGuid().ToString("N");
-        if (string.IsNullOrWhiteSpace(dto.InvoiceNo)) dto.InvoiceNo = $"{Random.Shared.Next(200, 9999):D7}";
         if (string.IsNullOrWhiteSpace(dto.SerialNo)) dto.SerialNo = "1C26TVL";
+        if (string.IsNullOrWhiteSpace(dto.InvoiceNo))
+        {
+            var used = await _db.SalesInvoices.Where(i => i.SerialNo == dto.SerialNo).Select(i => i.InvoiceNo).ToListAsync(ct);
+            dto.InvoiceNo = $"{used.Select(n => int.TryParse(n, out var v) ? v : 0).DefaultIfEmpty().Max() + 1:D7}";
+        }
         if (string.IsNullOrWhiteSpace(dto.InvoiceDate)) dto.InvoiceDate = DateTime.UtcNow.AddHours(7).ToString("yyyy-MM-dd");
         if (dto.SubTotal <= 0 && dto.TotalAmount > 0)
         {

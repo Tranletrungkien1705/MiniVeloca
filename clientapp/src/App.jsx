@@ -476,6 +476,7 @@ function AppInner() {
           <DashboardView
             data={dashboardData}
             loading={dashboardLoading}
+            onReload={loadDashboard}
             onNavigate={handleSelectNav}
             onRunPriceSync={handleRunPriceSync}
             runningSync={runningSync}
