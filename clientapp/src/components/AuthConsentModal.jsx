@@ -51,8 +51,8 @@ export function AuthConsentPanel({
   onCloseModal
 }) {
   const [tab, setTab] = useState(initialTab);
-  const [email, setEmail] = useState('admin@veloca.vn');
-  const [password, setPassword] = useState('Veloca@2026');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
@@ -403,15 +403,19 @@ export function AuthConsentPanel({
                 <button type="submit" className="vc-btn" disabled={busy}>
                   {busy ? 'Đang xác thực...' : 'Đăng nhập cục bộ'}
                 </button>
-                <button type="button" className="vc-btn mv-btn-sm" disabled={busy} onClick={() => handleQuickDemo('admin@veloca.vn')}>
-                  Demo Admin
-                </button>
-                <button type="button" className="vc-btn mv-btn-sm" disabled={busy} onClick={() => handleQuickDemo('sales@veloca.vn')}>
-                  Demo Sales (TVBH)
-                </button>
-                <button type="button" className="vc-btn mv-btn-sm" disabled={busy} onClick={() => handleQuickDemo('ketoan@veloca.vn')}>
-                  Demo Kế toán
-                </button>
+                {import.meta.env.DEV && (
+                  <>
+                    <button type="button" className="vc-btn mv-btn-sm" disabled={busy} onClick={() => handleQuickDemo('admin@veloca.vn')}>
+                      Demo Admin
+                    </button>
+                    <button type="button" className="vc-btn mv-btn-sm" disabled={busy} onClick={() => handleQuickDemo('sales@veloca.vn')}>
+                      Demo Sales (TVBH)
+                    </button>
+                    <button type="button" className="vc-btn mv-btn-sm" disabled={busy} onClick={() => handleQuickDemo('ketoan@veloca.vn')}>
+                      Demo Kế toán
+                    </button>
+                  </>
+                )}
               </div>
             </form>
           </div>

@@ -14,7 +14,7 @@ public static class VelocaSeeder
         return Convert.ToHexString(bytes);
     }
 
-    public static async Task SeedAsync(VelocaDbContext db, CancellationToken ct = default)
+    public static async Task SeedAsync(VelocaDbContext db, IConfiguration config, bool production, CancellationToken ct = default)
     {
         await VelocaSchemaMigrator.EnsureSchemaAsync(db, ct);
         db.SkipRules = true;
@@ -540,7 +540,8 @@ public static class VelocaSeeder
             );
         }
 
-        if (!await db.VelocaUsers.AnyAsync(ct))
+        // Tài khoản mẫu có mật khẩu công khai trong repo nên chỉ dùng khi chạy thử. Tài khoản đã có thì không bao giờ sửa ở đây.
+        if (!production && !await db.VelocaUsers.AnyAsync(ct))
         {
             db.VelocaUsers.AddRange(
                 new VelocaUser { Id = "usr-admin", Email = "admin@veloca.vn", FullName = "Quản trị Hệ thống Veloca", Phone = "0901000001", Role = "Admin", PasswordHash = HashPassword("Veloca@2026"), DealerCode = "DL-HN01", ConsentProfileAndLogin = true, ConsentPreferencesAndAiHistory = true, PolicyVersion = "2026.1" },
@@ -549,40 +550,14 @@ public static class VelocaSeeder
             );
         }
 
-        const string GlobalAdminVelocaHash = "65716898274F4A6FB463A893DCC1FDB3130B69248A1F592B484385513435F586";
-        var globalAdmins = new (string Id, string Email, string FullName, string Phone)[]
+        if (production)
         {
-            ("usr-admin-kientlt59", "kientlt59@mmail.com", "Kien Admin", "0901000011"),
-            ("usr-admin-kientlt59-gmail", "kientlt59@gmail.com", "Kien Admin", "0901000014"),
-            ("usr-admin-tltkien1705", "tltkien1705@gmail.com", "Kien TLT Admin", "0901000012"),
-            ("usr-admin-vun75584", "vun75584@gmail.com", "Vu Admin", "0901000013")
-        };
-        foreach (var (id, email, fullName, phone) in globalAdmins)
-        {
-            var existingUser = await db.VelocaUsers.FirstOrDefaultAsync(u => u.Email.ToLower() == email, ct);
-            if (existingUser is null)
-            {
-                db.VelocaUsers.Add(new VelocaUser
-                {
-                    Id = id,
-                    Email = email,
-                    FullName = fullName,
-                    Phone = phone,
-                    Role = "Admin",
-                    PasswordHash = GlobalAdminVelocaHash,
-                    DealerCode = "DL-HN01",
-                    ConsentProfileAndLogin = true,
-                    ConsentPreferencesAndAiHistory = true,
-                    PolicyVersion = "2026.1"
-                });
-            }
-            else
-            {
-                existingUser.FullName = string.IsNullOrWhiteSpace(existingUser.FullName) ? fullName : existingUser.FullName;
-                existingUser.Role = "Admin";
-                existingUser.PasswordHash = GlobalAdminVelocaHash;
-                existingUser.ConsentProfileAndLogin = true;
-            }
+            var email = config["VELOCA_ADMIN_EMAIL"]?.Trim().ToLowerInvariant();
+            var password = config["VELOCA_ADMIN_PASSWORD"];
+            if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
+                Console.Error.WriteLine("[MiniVeloca] Không tạo quản trị nội bộ: thiếu biến VELOCA_ADMIN_EMAIL hoặc VELOCA_ADMIN_PASSWORD. Tài khoản đã có và đăng nhập MiniSSO không bị ảnh hưởng.");
+            else if (!await db.VelocaUsers.AnyAsync(u => u.Email.ToLower() == email, ct))
+                db.VelocaUsers.Add(new VelocaUser { Email = email, FullName = "Quản trị", Role = "Admin", PasswordHash = HashPassword(password) });
         }
 
         await db.SaveChangesAsync(ct);

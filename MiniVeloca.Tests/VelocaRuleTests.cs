@@ -24,6 +24,19 @@ public sealed class VelocaRuleTests(VelocaWebFactory factory)
 
     private static string Tag() => Guid.NewGuid().ToString("N")[..8].ToUpperInvariant();
 
+    [Theory]
+    [InlineData("https://miniveloca-yyff.onrender.com", true)]
+    [InlineData("https://ke-la.onrender.com", false)]
+    [InlineData("http://miniveloca-yyff.onrender.com", false)]
+    public async Task Cors_ChiNhanHostCuaApp(string origin, bool allowed)
+    {
+        using var client = factory.CreateClient();
+        using var req = new HttpRequestMessage(HttpMethod.Get, "/healthz");
+        req.Headers.Add("Origin", origin);
+        using var res = await client.SendAsync(req);
+        Assert.Equal(allowed, res.Headers.Contains("Access-Control-Allow-Origin"));
+    }
+
     [Fact]
     public async Task Sales_CannotProvisionAnotherOrganisation_AdminCanOnlyOncePerOrg()
     {
@@ -155,5 +168,55 @@ public sealed class VelocaRuleTests(VelocaWebFactory factory)
         var url = $"/api/skycic/insurances/{made.GetProperty("id").GetString()}/renew";
         Assert.Equal(HttpStatusCode.OK, (await client.PostAsync(url, null)).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsync(url, null)).StatusCode);
+    }
+
+    [Fact]
+    public async Task EmailBatch_IsNotReportedAsSent_WithoutMailGateway()
+    {
+        using var client = await As("admin@veloca.vn");
+        var made = await (await client.PostAsJsonAsync("/api/portal/emails", new { subject = "Thử " + Tag(), recipientCount = 150, status = "Sent", sentCount = 150 })).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("Pending", made.GetProperty("status").GetString());
+        Assert.Equal(0, made.GetProperty("sentCount").GetInt32());
+    }
+
+    [Fact]
+    public async Task SeedTwice_KeepsExistingAccounts_AndProductionHasNoSampleAccounts()
+    {
+        async Task Run(bool production, Dictionary<string, string?> settings, Func<Data.VelocaDbContext, Func<Task>, Task> body)
+        {
+            var path = Path.Combine(Path.GetTempPath(), $"miniveloca_seed_{Guid.NewGuid():N}.db");
+            var options = new Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<Data.VelocaDbContext>();
+            Microsoft.EntityFrameworkCore.SqliteDbContextOptionsBuilderExtensions.UseSqlite(options, $"Data Source={path}");
+            var config = Microsoft.Extensions.Configuration.MemoryConfigurationBuilderExtensions.AddInMemoryCollection(new Microsoft.Extensions.Configuration.ConfigurationBuilder(), settings).Build();
+            await using (var db = new Data.VelocaDbContext(options.Options))
+            {
+                Task Boot() => Data.VelocaSeeder.SeedAsync(db, config, production);
+                await Boot();
+                await body(db, Boot);
+            }
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            File.Delete(path);
+        }
+
+        await Run(true, [], (db, _) => { Assert.Empty(db.VelocaUsers.ToList()); return Task.CompletedTask; });
+        await Run(true, new() { ["VELOCA_ADMIN_EMAIL"] = "qt@example.com", ["VELOCA_ADMIN_PASSWORD"] = "Rieng-" + Tag() }, async (db, boot) =>
+        {
+            var admin = Assert.Single(db.VelocaUsers.ToList());
+            admin.PasswordHash = "DA-DOI"; admin.Role = "Sales";
+            await db.SaveChangesAsync();
+            await boot();
+            db.ChangeTracker.Clear();
+            var again = Assert.Single(db.VelocaUsers.ToList());
+            Assert.Equal(("DA-DOI", "Sales"), (again.PasswordHash, again.Role));
+        });
+        await Run(false, [], async (db, boot) =>
+        {
+            foreach (var u in db.VelocaUsers) { u.PasswordHash = "DA-DOI"; u.Role = "Sales"; }
+            await db.SaveChangesAsync();
+            var count = db.VelocaUsers.Count();
+            await boot();
+            db.ChangeTracker.Clear();
+            Assert.Equal(count, db.VelocaUsers.Count(u => u.PasswordHash == "DA-DOI" && u.Role == "Sales"));
+        });
     }
 }

@@ -354,7 +354,7 @@ public sealed class EmailBatch
     public int SentCount { get; set; }
     public decimal OpenRate { get; set; }
     public string SenderName { get; set; } = string.Empty;
-    public string Status { get; set; } = "Sent";
+    public string Status { get; set; } = "Pending";
     public string SentAtUtc { get; set; } = string.Empty;
     public string BodySummary { get; set; } = string.Empty;
 }

@@ -918,7 +918,7 @@ export const MODULE_SCHEMAS = {
     filterLabel: 'Trạng thái Gửi',
     filterOptions: [
       { value: 'Sent', label: 'Sent (Đã gửi)' },
-      { value: 'Pending', label: 'Pending (Chờ gửi)' }
+      { value: 'Pending', label: 'Pending (Chờ gửi, chưa nối cổng mail)' }
     ],
     canCreate: true,
     canEdit: false,
@@ -931,7 +931,7 @@ export const MODULE_SCHEMAS = {
       { key: 'openRate', header: 'Tỷ lệ mở', numeric: true, format: fmtPercent },
       { key: 'senderName', header: 'Người gửi' },
       { key: 'status', header: 'Trạng thái', badge: true },
-      { key: 'sentAtUtc', header: 'Thời điểm gửi', nowrap: true }
+      { key: 'sentAtUtc', header: 'Thời điểm lập / gửi', nowrap: true }
     ],
     fields: [
       { name: 'subject', label: 'Tiêu đề chiến dịch Email', required: true, full: true },

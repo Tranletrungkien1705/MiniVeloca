@@ -168,9 +168,9 @@ builder.Services.AddCors(o => o.AddPolicy("VelocaCors", p => p
     .SetIsOriginAllowed(origin =>
     {
         if (!Uri.TryCreate(origin, UriKind.Absolute, out var u)) return false;
-        if (u.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase)) return true;
-        return u.Scheme == Uri.UriSchemeHttps
-            && u.Host.EndsWith(".onrender.com", StringComparison.OrdinalIgnoreCase);
+        // Không app nào gọi chéo sang đây kèm cookie: chỉ nhận đúng host của app; localhost cho máy phát triển.
+        if (u.Host == "localhost") return !builder.Environment.IsProduction();
+        return u.Scheme == Uri.UriSchemeHttps && u.Host == "miniveloca-yyff.onrender.com";
     })
     .AllowAnyHeader()
     .AllowAnyMethod()
@@ -248,7 +248,7 @@ if (usePostgres && !app.Environment.IsEnvironment("Testing"))
             await using var startupLock = await VinaCore.Core.Data.VinaSafeMigrator.LockStartupAsync(conn, "miniveloca", ct);
             using var scope = app.Services.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<VelocaDbContext>();
-            await VelocaSeeder.SeedAsync(db, ct);
+            await VelocaSeeder.SeedAsync(db, app.Configuration, app.Environment.IsProduction(), ct);
         }, app.Logger, maxRetries: 4, app.Lifetime.ApplicationStopping);
     });
 }
@@ -256,7 +256,7 @@ else
 {
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<VelocaDbContext>();
-    await VelocaSeeder.SeedAsync(db);
+    await VelocaSeeder.SeedAsync(db, app.Configuration, app.Environment.IsProduction());
 }
 
 app.UseCors("VelocaCors");

@@ -229,7 +229,8 @@ public sealed class PortalController : ControllerBase
         dto.Id = Guid.NewGuid().ToString("N");
         if (string.IsNullOrWhiteSpace(dto.BatchCode)) dto.BatchCode = $"EML-{DateTime.UtcNow.AddHours(7):yyyy}-{Random.Shared.Next(100, 999)}";
         if (string.IsNullOrWhiteSpace(dto.SentAtUtc)) dto.SentAtUtc = DateTime.UtcNow.AddHours(7).ToString("yyyy-MM-dd HH:mm");
-        if (dto.SentCount <= 0) dto.SentCount = dto.RecipientCount;
+        // shortcut: app chưa có cổng gửi mail nên đợt mới luôn chờ gửi; khi nối cổng thật thì cổng cập nhật số đã gửi.
+        dto.Status = "Pending"; dto.SentCount = 0; dto.OpenRate = 0;
         _db.EmailBatches.Add(dto);
         await _db.SaveChangesAsync(ct);
         return Ok(dto);
