@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace MiniVeloca.Tests;
@@ -79,6 +80,64 @@ public sealed class VelocaRuleTests(VelocaWebFactory factory)
         });
         resp.EnsureSuccessStatusCode();
         Assert.Equal("Sales", (await resp.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("user").GetProperty("role").GetString());
+    }
+
+    [Theory]
+    [InlineData("User", false)]
+    [InlineData("Dealer", false)]
+    [InlineData("service", false)]
+    [InlineData("DealerManager", false)]
+    [InlineData("Admin", true)]
+    [InlineData("SuperAdmin", true)]
+    public void ChiVaiQuanTri_DuocCapDonVi(string role, bool allowed) =>
+        Assert.Equal(allowed, Services.VelocaAccess.CanManageNetworks(new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity([new("role", role)], "Test", "name", "role"))));
+
+    [Theory]
+    [InlineData("Dealer", false)]
+    [InlineData("service", false)]
+    [InlineData("Warehouse", false)]
+    [InlineData("VaiLa", false)]
+    [InlineData("Accountant", true)]
+    [InlineData("DealerManager", true)]
+    [InlineData("Manager", true)]
+    [InlineData("SuperAdmin", true)]
+    public async Task ChiVaiDuocPhep_SuaVaDuyetThueBao(string role, bool allowed)
+    {
+        using var client = factory.CreateClient();
+        var token = factory.Services.GetRequiredService<Services.VelocaTokenService>().IssueToken(new Models.VelocaUser { Id = "usr-" + Tag(), Email = "vai@example.com", FullName = "Thử vai", Role = role, DealerCode = "DL-THU" });
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        // Mã không có thật: qua được cửa quyền thì 404, không qua thì 403.
+        var wanted = allowed ? HttpStatusCode.NotFound : HttpStatusCode.Forbidden;
+        Assert.Equal(wanted, (await client.PostAsync("/api/portal/subscriptions/khong-co/approve", null)).StatusCode);
+        Assert.Equal(wanted, (await client.PutAsJsonAsync("/api/portal/subscriptions/khong-co", new { dealerName = "X", packageCode = "PKG" })).StatusCode);
+        Assert.Equal(wanted, (await client.DeleteAsync("/api/portal/subscriptions/khong-co")).StatusCode);
+        if (allowed) return;
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync("/api/portal/subscriptions", new { dealerName = "X", packageCode = "PKG" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync("/api/portal/packages", new { packageCode = "PKG-" + Tag(), packageName = "X" })).StatusCode);
+    }
+
+    [Fact]
+    public async Task SelfRegistration_AsAdminOrUser_StaysSales_AfterLogin_AndNoHashInAnyAnswer()
+    {
+        using var client = factory.CreateClient();
+        foreach (var role in new[] { "Admin", "User" })
+        {
+            var email = $"tu_{Tag().ToLowerInvariant()}@example.com"; var said = "";
+            client.DefaultRequestHeaders.Authorization = null;
+            var reg = await client.PostAsJsonAsync("/api/auth/register", new { email, password = "MatKhau@2026", fullName = "Tự nhận", phone = "0909000333", role, consentProfileAndLogin = true, consentPreferencesAndAiHistory = true, policyVersion = VinaCore.Core.Consent.VinaConsentPolicy.Default.PolicyVersion });
+            reg.EnsureSuccessStatusCode(); said += await reg.Content.ReadAsStringAsync();
+            var login = await client.PostAsJsonAsync("/api/auth/login", new { email, password = "MatKhau@2026" });
+            login.EnsureSuccessStatusCode(); said += await login.Content.ReadAsStringAsync();
+            var body = await login.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Equal("Sales", body.GetProperty("user").GetProperty("role").GetString());
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", body.GetProperty("access_token").GetString());
+            Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/auth/users")).StatusCode);
+            foreach (var url in new[] { "/api/whoami", "/api/v1/consent/me", "/api/v1/consent/export" }) said += await (await client.GetAsync(url)).Content.ReadAsStringAsync();
+            Assert.DoesNotContain("passwordHash", said, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(Data.VelocaSeeder.HashPassword("MatKhau@2026"), said, StringComparison.OrdinalIgnoreCase);
+        }
+        using var admin = await As("admin@veloca.vn");
+        Assert.DoesNotContain("passwordHash", await admin.GetStringAsync("/api/auth/users"), StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
