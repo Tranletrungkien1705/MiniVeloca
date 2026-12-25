@@ -321,6 +321,7 @@ app.Use(async (ctx, next) =>
 });
 
 app.UseAuthorization();
+app.Use(MiniVeloca.Services.AccountGate.InvokeAsync);
 
 app.Use(async (ctx, next) =>
 {
